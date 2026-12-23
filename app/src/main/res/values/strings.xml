@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MetaClean</string>
+    <string name="notification_channel_cleaning">Batch Cleaning Progress</string>
+    <string name="notification_channel_cleaning_desc">Shows live progress while removing metadata from selected photos and videos.</string>
+</resources>

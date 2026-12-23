@@ -1,0 +1,67 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Outer prism shield with emerald-to-cyan gradient -->
+    <path android:pathData="M54,23 L79,32.5 L79,53 C79,68 68,79.5 54,86 C40,79.5 29,68 29,53 L29,32.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="29"
+                android:startY="23"
+                android:endX="79"
+                android:endY="86">
+                <item android:offset="0.0" android:color="#34F5C5" />
+                <item android:offset="0.5" android:color="#00D99B" />
+                <item android:offset="1.0" android:color="#06B6D4" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Inner dark vault core -->
+    <path
+        android:fillColor="#08161A"
+        android:pathData="M54,29 L73,36.5 L73,53 C73,64.8 64.5,74.2 54,79.5 C43.5,74.2 35,64.8 35,53 L35,36.5 Z" />
+
+    <!-- Subtle inner facet highlight -->
+    <path
+        android:fillColor="#16FFFFFF"
+        android:pathData="M54,29 L73,36.5 L73,53 C73,58 71,63 68,67 L54,29 Z" />
+
+    <!-- Stripped tracking-eye / lens aperture slash mark -->
+    <!-- Clean camera/metadata diamond frame -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#5EFCE8"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M43,53 C46,47.5 50,45 54,45 C58,45 62,47.5 65,53 C62,58.5 58,61 54,61 C50,61 46,58.5 43,53 Z" />
+
+    <!-- Center dot representing hidden tracker -->
+    <path
+        android:fillColor="#00E5A3"
+        android:pathData="M54,49.5 A3.5,3.5 0 1,1 53.99,49.5 Z" />
+
+    <!-- Diagonal crisp privacy slash wiping metadata -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#08161A"
+        android:strokeWidth="6.4"
+        android:strokeLineCap="round"
+        android:pathData="M42.5,63.5 L65.5,42.5" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:pathData="M42.5,63.5 L65.5,42.5" />
+
+    <!-- Minimal crisp sparkle accent top-left -->
+    <path
+        android:fillColor="#99F6E4"
+        android:pathData="M67,33 L68.1,36.2 L71.2,37.3 L68.1,38.4 L67,41.6 L65.9,38.4 L62.8,37.3 L65.9,36.2 Z" />
+</vector>
