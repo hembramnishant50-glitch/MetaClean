@@ -8,27 +8,27 @@
 
 <p>
   <a href="https://github.com/hembramnishant50-glitch/MetaClean/releases/latest">
-    <img src="https://img.shields.io/badge/DOWNLOAD-v3.0.0%20APK-10E59B?style=for-the-badge&logo=android&logoColor=031C13" alt="Download MetaClean v3.0.0 APK" />
+    <img src="docs/assets/badges/download.svg" alt="Download MetaClean v3.0.0 APK" />
   </a>
   <a href="#verification">
-    <img src="https://img.shields.io/badge/INTERNET-NONE-059669?style=for-the-badge&logo=adguard&logoColor=white" alt="Zero INTERNET Permission" />
+    <img src="docs/assets/badges/zero-net.svg" alt="Zero INTERNET Permission" />
   </a>
   <a href="#supported-formats">
-    <img src="https://img.shields.io/badge/FORMATS-20%20SUPPORTED-0F1419?style=for-the-badge&logo=files&logoColor=10E59B" alt="20 Supported Formats" />
+    <img src="docs/assets/badges/formats.svg" alt="20 Supported Formats" />
   </a>
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/LICENSE-MIT-1B242E?style=for-the-badge&logo=opensourceinitiative&logoColor=10E59B" alt="MIT License" />
+    <img src="docs/assets/badges/license.svg" alt="MIT License" />
   </a>
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--36)-141B22?style=flat-square&logo=android&logoColor=10E59B" alt="Android 8.0+" />
-  <img src="https://img.shields.io/badge/Kotlin-2.1.21-141B22?style=flat-square&logo=kotlin&logoColor=A78BFA" alt="Kotlin 2.1.21" />
-  <img src="https://img.shields.io/badge/Compose-Material%203-141B22?style=flat-square&logo=jetpackcompose&logoColor=38BDF8" alt="Jetpack Compose Material 3" />
-  <img src="https://img.shields.io/badge/FFmpegKit-Stream%20Copy-141B22?style=flat-square&logo=ffmpeg&logoColor=10E59B" alt="FFmpegKit Stream Copy" />
-  <img src="https://img.shields.io/badge/Room-v3%20SQLite-141B22?style=flat-square&logo=sqlite&logoColor=38BDF8" alt="Room v3 SQLite" />
-  <img src="https://img.shields.io/badge/Tests-28%2F28%20PASS-141B22?style=flat-square&logo=checkmarx&logoColor=10E59B" alt="28 of 28 unit tests passing" />
-  <img src="https://img.shields.io/badge/Release%20APK-30%20MB%20(R8)-141B22?style=flat-square&logo=gradle&logoColor=FBBF24" alt="30 MB Release APK" />
+  <img src="docs/assets/badges/android.svg" alt="Android 8.0+ (API 26-36)" />
+  <img src="docs/assets/badges/kotlin.svg" alt="Kotlin 2.1.21" />
+  <img src="docs/assets/badges/compose.svg" alt="Jetpack Compose Material 3" />
+  <img src="docs/assets/badges/ffmpeg.svg" alt="FFmpegKit Stream Copy" />
+  <img src="docs/assets/badges/room.svg" alt="Room v3 SQLite" />
+  <img src="docs/assets/badges/tests.svg" alt="28 of 28 unit tests passing" />
+  <img src="docs/assets/badges/release.svg" alt="30 MB Release APK" />
 </p>
 
 <p>
@@ -51,22 +51,22 @@
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="https://cdn.simpleicons.org/adguard/10E59B" width="28" height="28" alt="Offline" /><br /><br />
+      <img src="docs/assets/icons/icon-shield.svg" width="44" height="44" alt="Offline" /><br /><br />
       <strong>100% Offline</strong><br />
       <sub>OS-enforced zero <code>INTERNET</code> permission &amp; no cloud backup</sub>
     </td>
     <td align="center" width="25%">
-      <img src="https://cdn.simpleicons.org/ffmpeg/38BDF8" width="28" height="28" alt="20 Formats" /><br /><br />
+      <img src="docs/assets/icons/icon-ffmpeg.svg" width="44" height="44" alt="20 Formats" /><br /><br />
       <strong>20 Media Formats</strong><br />
       <sub>Images, HEIC/AVIF, videos, audio &amp; PDFs scrubbed locally</sub>
     </td>
     <td align="center" width="25%">
-      <img src="https://cdn.simpleicons.org/gnuprivacyguard/A78BFA" width="28" height="28" alt="Forensic" /><br /><br />
+      <img src="docs/assets/icons/icon-lock.svg" width="44" height="44" alt="Forensic" /><br /><br />
       <strong>Honest Verification</strong><br />
       <sub>Re-scans every output file &amp; reports exact residual tags</sub>
     </td>
     <td align="center" width="25%">
-      <img src="https://cdn.simpleicons.org/rocket/FBBF24" width="28" height="28" alt="Optimized" /><br /><br />
+      <img src="docs/assets/icons/icon-rocket.svg" width="44" height="44" alt="Optimized" /><br /><br />
       <strong>30 MB Release APK</strong><br />
       <sub>R8 minified &amp; resource-shrunk (41% smaller than debug)</sub>
     </td>
@@ -103,12 +103,12 @@
 </div>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Obsidian%20Canvas-%2306090C-06090C?style=flat-square" alt="Obsidian Canvas" />
-  <img src="https://img.shields.io/badge/Vault%20Surface-%230F1419-0F1419?style=flat-square" alt="Vault Surface" />
-  <img src="https://img.shields.io/badge/Cyber%20Emerald-%2310E59B-10E59B?style=flat-square&labelColor=0F1419" alt="Cyber Emerald" />
-  <img src="https://img.shields.io/badge/Sage%20Slate-%2323332E-23332E?style=flat-square" alt="Sage Slate" />
-  <img src="https://img.shields.io/badge/Soft%20Mint-%23A6F2DA-A6F2DA?style=flat-square&labelColor=23332E" alt="Soft Mint" />
-  <img src="https://img.shields.io/badge/Alabaster%20Light-%23F4F7F6-F4F7F6?style=flat-square&labelColor=0D1412" alt="Alabaster Light" />
+  <img src="docs/assets/badges/swatch-obsidian.svg" alt="Obsidian Canvas #06090C" />
+  <img src="docs/assets/badges/swatch-surface.svg" alt="Vault Surface #0F1419" />
+  <img src="docs/assets/badges/swatch-emerald.svg" alt="Cyber Emerald #10E59B" />
+  <img src="docs/assets/badges/swatch-sage.svg" alt="Sage Slate #23332E" />
+  <img src="docs/assets/badges/swatch-mint.svg" alt="Soft Mint #A6F2DA" />
+  <img src="docs/assets/badges/swatch-alabaster.svg" alt="Alabaster Light #F4F7F6" />
 </p>
 
 <p align="center">
@@ -141,7 +141,7 @@ flowchart LR
 <table>
   <tr>
     <td width="50%" valign="top">
-      <p><img src="https://img.shields.io/badge/UI%20REDESIGN-VAULT%20v3-10E59B?style=flat-square&logo=materialdesign&logoColor=031C13" alt="UI Redesign" /></p>
+      <p><img src="docs/assets/badges/wn-ui.svg" alt="UI Redesign" /></p>
       <ul>
         <li>Full <strong>Forensic Privacy Vault</strong> Compose redesign (Dark &amp; Light themes)</li>
         <li>Custom Canvas shield+fingerprint brand glyph, radial-glow hero cards &amp; spring <code>VaultSwitch</code> toggles</li>
@@ -150,7 +150,7 @@ flowchart LR
       </ul>
     </td>
     <td width="50%" valign="top">
-      <p><img src="https://img.shields.io/badge/NEW%20ENGINES-20%20FORMATS-38BDF8?style=flat-square&logo=ffmpeg&logoColor=031C13" alt="New Engines" /></p>
+      <p><img src="docs/assets/badges/wn-engines.svg" alt="New Engines" /></p>
       <ul>
         <li><strong>Audio</strong> scrubber: <code>MP3</code>, <code>M4A</code>, <code>FLAC</code>, <code>OGG</code>, <code>WAV</code> (strips ID3, Vorbis &amp; album art)</li>
         <li><strong>PDF</strong> in-place scrubber: blanks <code>/Info</code> &amp; XMP preserving exact <code>xref</code> byte offsets</li>
@@ -161,7 +161,7 @@ flowchart LR
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <p><img src="https://img.shields.io/badge/PRIVACY-HARDENED-A78BFA?style=flat-square&logo=adguard&logoColor=031C13" alt="Privacy Hardened" /></p>
+      <p><img src="docs/assets/badges/wn-privacy.svg" alt="Privacy Hardened" /></p>
       <ul>
         <li><strong>Redacted History DB</strong> — stores <code>[REDACTED]</code> for GPS, serials &amp; dates by default</li>
         <li>Optional <strong>Biometric / Device PIN lock</strong> (<code>BiometricPrompt</code>) for History &amp; reports</li>
@@ -170,7 +170,7 @@ flowchart LR
       </ul>
     </td>
     <td width="50%" valign="top">
-      <p><img src="https://img.shields.io/badge/WORKFLOW-%26%20R8-FBBF24?style=flat-square&logo=gradle&logoColor=031C13" alt="Workflow and R8" /></p>
+      <p><img src="docs/assets/badges/wn-workflow.svg" alt="Workflow and R8" /></p>
       <ul>
         <li><strong>One-Tap Clean &amp; Share</strong> directly from <code>ACTION_SEND</code> / <code>ACTION_SEND_MULTIPLE</code></li>
         <li><strong>1-tap Presets</strong> (<em>Social Share</em>, <em>Max Anonymity</em>, <em>Photographer</em>) + granular field toggles</li>
@@ -212,11 +212,11 @@ flowchart LR
 
 | Type | Formats | Engine | Mode |
 | :--- | :--- | :--- | :---: |
-| **Images** | `JPG` `JPEG` `PNG` `WebP` `GIF` `TIFF` | Lossless byte / chunk / IFD stripper + EOF trailer trim | ![Lossless](https://img.shields.io/badge/LOSSLESS-10E59B?style=flat-square&labelColor=0F1419) |
-| **Images** | `HEIC` `HEIF` `AVIF` | ISOBMFF `meta -> iinf/iloc` scrubber + `ExifInterface` fallback | ![In-Place](https://img.shields.io/badge/IN--PLACE-38BDF8?style=flat-square&labelColor=0F1419) |
-| **Videos** | `MP4` `MOV` `MKV` `AVI` `WebM` `3GP` `M4V` | FFmpegKit stream-copy (`-c copy -dn -empty_hdlr_name 1`) | ![Stream-Copy](https://img.shields.io/badge/STREAM--COPY-A78BFA?style=flat-square&labelColor=0F1419) |
-| **Audio** | `MP3` `M4A` `FLAC` `OGG` `WAV` | FFmpegKit audio stream-copy (`-c:a copy -vn`) | ![Stream-Copy](https://img.shields.io/badge/STREAM--COPY-A78BFA?style=flat-square&labelColor=0F1419) |
-| **Docs** | `PDF` | Pure-Kotlin length-preserving `/Info` & XMP scrubber | ![In-Place](https://img.shields.io/badge/IN--PLACE-38BDF8?style=flat-square&labelColor=0F1419) |
+| **Images** | `JPG` `JPEG` `PNG` `WebP` `GIF` `TIFF` | Lossless byte / chunk / IFD stripper + EOF trailer trim | ![Lossless](docs/assets/badges/mode-lossless.svg) |
+| **Images** | `HEIC` `HEIF` `AVIF` | ISOBMFF `meta -> iinf/iloc` scrubber + `ExifInterface` fallback | ![In-Place](docs/assets/badges/mode-inplace.svg) |
+| **Videos** | `MP4` `MOV` `MKV` `AVI` `WebM` `3GP` `M4V` | FFmpegKit stream-copy (`-c copy -dn -empty_hdlr_name 1`) | ![Stream-Copy](docs/assets/badges/mode-streamcopy.svg) |
+| **Audio** | `MP3` `M4A` `FLAC` `OGG` `WAV` | FFmpegKit audio stream-copy (`-c:a copy -vn`) | ![Stream-Copy](docs/assets/badges/mode-streamcopy.svg) |
+| **Docs** | `PDF` | Pure-Kotlin length-preserving `/Info` & XMP scrubber | ![In-Place](docs/assets/badges/mode-inplace.svg) |
 
 ---
 
@@ -258,11 +258,11 @@ app/build/outputs/apk/release/app-release-unsigned.apk
 
 | Check | Status | Verified Result |
 | :--- | :---: | :--- |
-| **Unit Tests (`MetaCleanEngineTest`)** | ![Pass](https://img.shields.io/badge/PASS-10E59B?style=flat-square) | **28 / 28 passing** (`0` failures, `0` errors, `0` skipped) — magic-byte detection across all 20 formats, JPEG/PNG/WebP/GIF/TIFF stripping, GIF trailers containing `0x3B`, ICC behavior, Motion Photo extraction, PDF `/Info` + XMP length preservation, ISOBMFF `iinf`/`iloc` Exif zeroing, Audio/Video `attached_pic` FFmpeg args, Random Hex names, GPS precision, SHA-256, Room persistence & redaction, and TXT/JSON/CSV exports. |
-| **Android Lint (`lintDebug`)** | ![0 Errors](https://img.shields.io/badge/0%20ERRORS-10E59B?style=flat-square) | **0 errors, 24 warnings** (remaining warnings are dependency update notices and `mipmap-anydpi-v26`). |
-| **Debug APK (`assembleDebug`)** | ![51 MB](https://img.shields.io/badge/51%20MB-38BDF8?style=flat-square) | Built cleanly with full debug symbols. |
-| **Release APK (`assembleRelease`)** | ![30 MB](https://img.shields.io/badge/30%20MB-A78BFA?style=flat-square) | R8 minified + resource-shrunk + `lintVitalRelease` passed (**41% smaller** than debug). |
-| **Permission Audit (`aapt2`)** | ![Zero Net](https://img.shields.io/badge/ZERO%20NET-10E59B?style=flat-square) | Confirmed **no `INTERNET` permission** in merged release APK (`POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, plus WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`). |
+| **Unit Tests (`MetaCleanEngineTest`)** | ![Pass](docs/assets/badges/status-pass.svg) | **28 / 28 passing** (`0` failures, `0` errors, `0` skipped) — magic-byte detection across all 20 formats, JPEG/PNG/WebP/GIF/TIFF stripping, GIF trailers containing `0x3B`, ICC behavior, Motion Photo extraction, PDF `/Info` + XMP length preservation, ISOBMFF `iinf`/`iloc` Exif zeroing, Audio/Video `attached_pic` FFmpeg args, Random Hex names, GPS precision, SHA-256, Room persistence & redaction, and TXT/JSON/CSV exports. |
+| **Android Lint (`lintDebug`)** | ![0 Errors](docs/assets/badges/status-lint.svg) | **0 errors, 24 warnings** (remaining warnings are dependency update notices and `mipmap-anydpi-v26`). |
+| **Debug APK (`assembleDebug`)** | ![51 MB](docs/assets/badges/status-debug.svg) | Built cleanly with full debug symbols. |
+| **Release APK (`assembleRelease`)** | ![30 MB](docs/assets/badges/status-release.svg) | R8 minified + resource-shrunk + `lintVitalRelease` passed (**41% smaller** than debug). |
+| **Permission Audit (`aapt2`)** | ![Zero Net](docs/assets/badges/status-zeronet.svg) | Confirmed **no `INTERNET` permission** in merged release APK (`POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, plus WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`). |
 
 ---
 
@@ -273,7 +273,7 @@ app/build/outputs/apk/release/app-release-unsigned.apk
 
 ```text
 MetaClean/
-├── docs/assets/                 # Banner, icon showcase, and UI preview artwork
+├── docs/assets/                 # Banner, icon showcase, UI preview & local SVG badges/icons
 └── app/
     ├── schemas/                 # Exported Room schemas (1.json, 2.json, 3.json)
     └── src/main/
