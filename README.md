@@ -2,21 +2,18 @@
 
 <img src="docs/assets/banner.png" alt="MetaClean — Offline Forensic Privacy Vault for Android" width="100%" />
 
-<br />
+<h3>Your media never leaves your phone.</h3>
 
-### **Your media never leaves your phone.**
-<sub>Strip GPS coordinates, device serials, C2PA credentials, AI prompts, social tracking IDs, cover art, PDF info dicts, and hidden Motion Photo trailers — <strong>100% offline</strong> with zero <code>INTERNET</code> permission.</sub>
-
-<br />
+<p><sub>Strip GPS coordinates, device serials, C2PA credentials, AI prompts, social tracking IDs, cover art, PDF info dicts, and hidden Motion Photo trailers — <strong>100% offline</strong> with zero <code>INTERNET</code> permission.</sub></p>
 
 <p>
   <a href="https://github.com/hembramnishant50-glitch/MetaClean/releases/latest">
     <img src="https://img.shields.io/badge/DOWNLOAD-v3.0.0%20APK-10E59B?style=for-the-badge&logo=android&logoColor=031C13" alt="Download MetaClean v3.0.0 APK" />
   </a>
-  <a href="#-verification">
+  <a href="#verification">
     <img src="https://img.shields.io/badge/INTERNET-NONE-059669?style=for-the-badge&logo=adguard&logoColor=white" alt="Zero INTERNET Permission" />
   </a>
-  <a href="#-supported-formats">
+  <a href="#supported-formats">
     <img src="https://img.shields.io/badge/FORMATS-20%20SUPPORTED-0F1419?style=for-the-badge&logo=files&logoColor=10E59B" alt="20 Supported Formats" />
   </a>
   <a href="LICENSE">
@@ -25,7 +22,7 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026–36)-141B22?style=flat-square&logo=android&logoColor=10E59B" alt="Android 8.0+" />
+  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026--36)-141B22?style=flat-square&logo=android&logoColor=10E59B" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/Kotlin-2.1.21-141B22?style=flat-square&logo=kotlin&logoColor=A78BFA" alt="Kotlin 2.1.21" />
   <img src="https://img.shields.io/badge/Compose-Material%203-141B22?style=flat-square&logo=jetpackcompose&logoColor=38BDF8" alt="Jetpack Compose Material 3" />
   <img src="https://img.shields.io/badge/FFmpegKit-Stream%20Copy-141B22?style=flat-square&logo=ffmpeg&logoColor=10E59B" alt="FFmpegKit Stream Copy" />
@@ -35,41 +32,41 @@
 </p>
 
 <p>
-  <a href="#-at-a-glance"><strong>◈ Overview</strong></a> &nbsp;·&nbsp;
-  <a href="#-app-preview"><strong>◈ Preview</strong></a> &nbsp;·&nbsp;
-  <a href="#-whats-new-in-v300"><strong>◈ v3.0.0</strong></a> &nbsp;·&nbsp;
-  <a href="#-pipeline"><strong>◈ Pipeline</strong></a> &nbsp;·&nbsp;
-  <a href="#-capabilities"><strong>◈ Features</strong></a> &nbsp;·&nbsp;
-  <a href="#-supported-formats"><strong>◈ Formats</strong></a> &nbsp;·&nbsp;
-  <a href="#-installation--build"><strong>◈ Build</strong></a> &nbsp;·&nbsp;
-  <a href="#-verification"><strong>◈ Verification</strong></a>
+  <a href="#at-a-glance"><strong>Overview</strong></a> &nbsp;|&nbsp;
+  <a href="#app-preview"><strong>Preview</strong></a> &nbsp;|&nbsp;
+  <a href="#whats-new-in-v300"><strong>v3.0.0</strong></a> &nbsp;|&nbsp;
+  <a href="#pipeline"><strong>Pipeline</strong></a> &nbsp;|&nbsp;
+  <a href="#capabilities"><strong>Features</strong></a> &nbsp;|&nbsp;
+  <a href="#supported-formats"><strong>Formats</strong></a> &nbsp;|&nbsp;
+  <a href="#installation--build"><strong>Build</strong></a> &nbsp;|&nbsp;
+  <a href="#verification"><strong>Verification</strong></a>
 </p>
 
 </div>
 
 ---
 
-## ◈ At a Glance
+## At a Glance
 
 <table>
   <tr>
     <td align="center" width="25%">
-      <img src="https://img.shields.io/badge/-%20-0F1419?style=for-the-badge&logo=shield&logoColor=10E59B" alt="Offline" /><br />
+      <img src="https://cdn.simpleicons.org/adguard/10E59B" width="28" height="28" alt="Offline" /><br /><br />
       <strong>100% Offline</strong><br />
       <sub>OS-enforced zero <code>INTERNET</code> permission &amp; no cloud backup</sub>
     </td>
     <td align="center" width="25%">
-      <img src="https://img.shields.io/badge/-%20-0F1419?style=for-the-badge&logo=ffmpeg&logoColor=38BDF8" alt="Lossless" /><br />
+      <img src="https://cdn.simpleicons.org/ffmpeg/38BDF8" width="28" height="28" alt="20 Formats" /><br /><br />
       <strong>20 Media Formats</strong><br />
       <sub>Images, HEIC/AVIF, videos, audio &amp; PDFs scrubbed locally</sub>
     </td>
     <td align="center" width="25%">
-      <img src="https://img.shields.io/badge/-%20-0F1419?style=for-the-badge&logo=fingerprint&logoColor=A78BFA" alt="Forensic" /><br />
+      <img src="https://cdn.simpleicons.org/gnuprivacyguard/A78BFA" width="28" height="28" alt="Forensic" /><br /><br />
       <strong>Honest Verification</strong><br />
       <sub>Re-scans every output file &amp; reports exact residual tags</sub>
     </td>
     <td align="center" width="25%">
-      <img src="https://img.shields.io/badge/-%20-0F1419?style=for-the-badge&logo=rocket&logoColor=FBBF24" alt="Optimized" /><br />
+      <img src="https://cdn.simpleicons.org/rocket/FBBF24" width="28" height="28" alt="Optimized" /><br /><br />
       <strong>30 MB Release APK</strong><br />
       <sub>R8 minified &amp; resource-shrunk (41% smaller than debug)</sub>
     </td>
@@ -78,60 +75,28 @@
 
 ---
 
-## ◈ App Preview
+## App Preview
 
 <div align="center">
   <img src="docs/assets/app-preview.png" alt="MetaClean Forensic Privacy Vault UI Preview" width="100%" />
 </div>
 
-<sub><em>Illustrative UI preview. v3.0.0 upgrades every screen and sheet to the native <strong>Obsidian Dark</strong> (<code>#06090C</code> / <code>#10E59B</code>) and <strong>Crisp Alabaster Light</strong> (<code>#F4F7F6</code> / <code>#059669</code>) Forensic Privacy Vault design system.</em></sub>
+<p align="center"><sub><em>Illustrative UI preview. v3.0.0 upgrades every screen and sheet to the native <strong>Obsidian Dark</strong> (<code>#06090C</code> / <code>#10E59B</code>) and <strong>Crisp Alabaster Light</strong> (<code>#F4F7F6</code> / <code>#059669</code>) Forensic Privacy Vault design system.</em></sub></p>
 
-<table>
-  <thead>
-    <tr>
-      <th align="left" width="24%">Screen / Sheet</th>
-      <th align="left">Purpose</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>▸ Home Vault</strong></td>
-      <td>Radial-glow hero card with pulsing <code>ZERO-NET</code> badge, lifetime counters, interrupted-batch resume card, capability pills, 2×2 bento actions &amp; recent reports.</td>
-    </tr>
-    <tr>
-      <td><strong>▸ Media Browser</strong></td>
-      <td>Fast SAF browser with grid/list toggle, inline search, <strong>Scan Risks</strong> badges (<code>GPS</code>, <code>C2PA</code>, <code>TRAILER</code>, <code>ID</code>), filters (<code>All</code>, <code>Photos</code>, <code>Videos</code>, <code>Audio</code>, <code>PDF</code>), risk sorting &amp; <em>Select High-Risk Only</em>.</td>
-    </tr>
-    <tr>
-      <td><strong>▸ Forensic Scan</strong></td>
-      <td>Pre-clean inspection featuring a radial <strong>Risk Score (0–100)</strong>, <strong>offline GPS precision radius warning</strong> (<code>±0.1 m</code> to <code>±11 km+</code>), timezone leak alerts &amp; grouped category cards.</td>
-    </tr>
-    <tr>
-      <td><strong>▸ Clean &amp; Share Sheet</strong></td>
-      <td>Lightweight modal launched directly from Android <code>ACTION_SEND</code> / <code>ACTION_SEND_MULTIPLE</code> — scrubs to temp cache, opens the Share sheet &amp; auto-cleans temp files.</td>
-    </tr>
-    <tr>
-      <td><strong>▸ Sanitizing Progress</strong></td>
-      <td>Foreground WorkManager worker (<code>BatchCleanWorker</code>) with animated progress ring, live counters, cancel support &amp; resumable Room checkpoints.</td>
-    </tr>
-    <tr>
-      <td><strong>▸ Verification Report</strong></td>
-      <td>Re-scans every output file to show honest <code>riskBefore → riskAfter</code>, removed vs remaining tags (with <em>why kept</em> notes), optional SHA-256 digests &amp; <strong>TXT / JSON / CSV</strong> export.</td>
-    </tr>
-    <tr>
-      <td><strong>▸ Privacy &amp; Self-Audit</strong></td>
-      <td>Live <code>PackageManager</code> permission readout confirming <code>INTERNET</code> is absent, disk usage breakdown (cache, backups, DB, manifests) &amp; one-tap cache/backup wipe.</td>
-    </tr>
-    <tr>
-      <td><strong>▸ Recovery Backups</strong></td>
-      <td>Lists leftover Replace-mode <code>bak_*</code> files with one-tap export, delete &amp; clear all.</td>
-    </tr>
-  </tbody>
-</table>
+| Screen / Sheet | Purpose |
+| :--- | :--- |
+| **Home Vault** | Radial-glow hero card with pulsing `ZERO-NET` badge, lifetime counters, interrupted-batch resume card, capability pills, 2x2 bento actions, and recent reports. |
+| **Media Browser** | Fast SAF browser with grid/list toggle, inline search, **Scan Risks** badges (`GPS`, `C2PA`, `TRAILER`, `ID`), filters (`All`, `Photos`, `Videos`, `Audio`, `PDF`), risk sorting, and *Select High-Risk Only*. |
+| **Forensic Scan** | Pre-clean inspection featuring a radial **Risk Score (0-100)**, **offline GPS precision radius warning** (`±0.1 m` to `±11 km+`), timezone leak alerts, and grouped category cards. |
+| **Clean & Share Sheet** | Lightweight modal launched directly from Android `ACTION_SEND` / `ACTION_SEND_MULTIPLE` — scrubs to temp cache, opens the Share sheet, and auto-cleans temp files. |
+| **Sanitizing Progress** | Foreground WorkManager worker (`BatchCleanWorker`) with animated progress ring, live counters, cancel support, and resumable Room checkpoints. |
+| **Verification Report** | Re-scans every output file to show honest `riskBefore -> riskAfter`, removed vs remaining tags (with *why kept* notes), optional SHA-256 digests, and **TXT / JSON / CSV** export. |
+| **Privacy & Self-Audit** | Live `PackageManager` permission readout confirming `INTERNET` is absent, disk usage breakdown (cache, backups, DB, manifests), and one-tap cache/backup wipe. |
+| **Recovery Backups** | Lists leftover Replace-mode `bak_*` files with one-tap export, delete, and clear all. |
 
 ---
 
-## ◈ App Icon & Palette
+## App Icon & Palette
 
 <div align="center">
   <img src="docs/assets/icon-showcase.png" alt="MetaClean Adaptive and Monochrome App Icon" width="100%" />
@@ -155,23 +120,23 @@
 
 ---
 
-## ◈ Pipeline
+## Pipeline
 
 ```mermaid
 flowchart LR
-    A["▸ SAF Picker\nor Share Intent"] --> B["▸ Magic-Byte\nFormat Detect"]
-    B --> C["▸ Forensic Scan\n+ Deep Trailer"]
-    C --> D["▸ Format Engine\nLossless / In-Place"]
-    D --> E["▸ Re-Scan Verify\n+ SHA-256 Diff"]
+    A["SAF Picker<br/>or Share Intent"] --> B["Magic-Byte<br/>Format Detect"]
+    B --> C["Forensic Scan<br/>+ Deep Trailer"]
+    C --> D["Format Engine<br/>Lossless / In-Place"]
+    D --> E["Re-Scan Verify<br/>+ SHA-256 Diff"]
     E --> F{"Output Mode"}
-    F -->|Default| G["✓ Safe Copy\n(Original Untouched)"]
-    F -->|Share| H["✓ Quick Share\n(Temp Cache)"]
-    F -->|Opt-In| I["✓ Replace Original\n(Backup + Rollback)"]
+    F -->|Default| G["Safe Copy<br/>(Original Untouched)"]
+    F -->|Share| H["Quick Share<br/>(Temp Cache)"]
+    F -->|Opt-In| I["Replace Original<br/>(Backup + Rollback)"]
 ```
 
 ---
 
-## ◈ What's New in v3.0.0
+## What's New in v3.0.0
 
 <table>
   <tr>
@@ -189,7 +154,7 @@ flowchart LR
       <ul>
         <li><strong>Audio</strong> scrubber: <code>MP3</code>, <code>M4A</code>, <code>FLAC</code>, <code>OGG</code>, <code>WAV</code> (strips ID3, Vorbis &amp; album art)</li>
         <li><strong>PDF</strong> in-place scrubber: blanks <code>/Info</code> &amp; XMP preserving exact <code>xref</code> byte offsets</li>
-        <li><strong>HEIC / HEIF / AVIF</strong> ISOBMFF <code>meta → iinf/iloc</code> container scrubber</li>
+        <li><strong>HEIC / HEIF / AVIF</strong> ISOBMFF <code>meta -&gt; iinf/iloc</code> container scrubber</li>
         <li>Video <code>attached_pic</code> cover-art stripping &amp; Motion Photo <strong>Split &amp; Clean</strong></li>
       </ul>
     </td>
@@ -217,22 +182,20 @@ flowchart LR
 </table>
 
 <details>
-<summary><strong>▸ Bug Fixes Shipped in v3.0.0</strong></summary>
-
-<br />
+<summary><strong>Bug Fixes Shipped in v3.0.0</strong></summary>
 
 - **Room Persistence (`MIGRATION_1_2` + `MIGRATION_2_3`):** Persisted `riskScoreBefore`, `riskScoreAfter`, `trailingBytesStripped`, `sha256Before`, `sha256After`, `remainingReason`, and `extractedVideoUri` so `ResultsScreen` and History reports never lose metrics.
 - **Streaming GIF Trailer Scanner:** Replaced `lastIndexOf(0x3B)` with a streaming GIF block parser — fixes false negatives when appended trailers contain `0x3B` and removes the 20 MB cap.
 - **GIF XMP Termination:** Tightened shared `skipGifXmpData()` to Adobe's XMP magic trailer (`0x02 0x01 0x00`).
 - **O(1) SAF Destination Snapshot:** Snapshots destination folder names once per batch in `BatchProcessor` instead of querying SAF per file.
-- **Replace-Mode & Job Hardening:** Free-space check raised to `3.15×` for backups, honest `restoreBackup()` error reporting, atomic `.tmp` rename in `BatchJobStore.saveJob()`, and `PrivacyRiskAnalyzer` wired into `inspectVideoWithRetriever()`.
+- **Replace-Mode & Job Hardening:** Free-space check raised to `3.15x` for backups, honest `restoreBackup()` error reporting, atomic `.tmp` rename in `BatchJobStore.saveJob()`, and `PrivacyRiskAnalyzer` wired into `inspectVideoWithRetriever()`.
 - **UI & Lifecycle Fixes:** Eliminated ViewModel settings overwrite + `WorkInfo` collector leak, fixed `ResultsScreen` status headline when partial/failed items exist, switched `LazyColumn` keys to `itemsIndexed`, and resolved all code-level Android Lint issues (incl. `TileServiceCompat`).
 
 </details>
 
 ---
 
-## ◈ Capabilities
+## Capabilities
 
 | Category | Highlights |
 | :--- | :--- |
@@ -245,61 +208,27 @@ flowchart LR
 
 ---
 
-## ◈ Supported Formats
+## Supported Formats
 
-<table>
-  <thead>
-    <tr>
-      <th align="left">Type</th>
-      <th align="left">Formats</th>
-      <th align="left">Engine</th>
-      <th align="center">Mode</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Images</strong></td>
-      <td><code>JPG</code> <code>JPEG</code> <code>PNG</code> <code>WebP</code> <code>GIF</code> <code>TIFF</code></td>
-      <td>Lossless byte / chunk / IFD stripper + EOF trailer trim</td>
-      <td align="center"><img src="https://img.shields.io/badge/LOSSLESS-10E59B?style=flat-square&labelColor=0F1419" alt="Lossless" /></td>
-    </tr>
-    <tr>
-      <td><strong>Images</strong></td>
-      <td><code>HEIC</code> <code>HEIF</code> <code>AVIF</code></td>
-      <td>ISOBMFF <code>meta → iinf/iloc</code> scrubber + <code>ExifInterface</code> fallback</td>
-      <td align="center"><img src="https://img.shields.io/badge/IN--PLACE-38BDF8?style=flat-square&labelColor=0F1419" alt="In-Place" /></td>
-    </tr>
-    <tr>
-      <td><strong>Videos</strong></td>
-      <td><code>MP4</code> <code>MOV</code> <code>MKV</code> <code>AVI</code> <code>WebM</code> <code>3GP</code> <code>M4V</code></td>
-      <td>FFmpegKit stream-copy (<code>-c copy -dn -empty_hdlr_name 1</code>)</td>
-      <td align="center"><img src="https://img.shields.io/badge/STREAM--COPY-A78BFA?style=flat-square&labelColor=0F1419" alt="Stream-Copy" /></td>
-    </tr>
-    <tr>
-      <td><strong>Audio</strong></td>
-      <td><code>MP3</code> <code>M4A</code> <code>FLAC</code> <code>OGG</code> <code>WAV</code></td>
-      <td>FFmpegKit audio stream-copy (<code>-c:a copy -vn</code>)</td>
-      <td align="center"><img src="https://img.shields.io/badge/STREAM--COPY-A78BFA?style=flat-square&labelColor=0F1419" alt="Stream-Copy" /></td>
-    </tr>
-    <tr>
-      <td><strong>Docs</strong></td>
-      <td><code>PDF</code></td>
-      <td>Pure-Kotlin length-preserving <code>/Info</code> &amp; XMP scrubber</td>
-      <td align="center"><img src="https://img.shields.io/badge/IN--PLACE-38BDF8?style=flat-square&labelColor=0F1419" alt="In-Place" /></td>
-    </tr>
-  </tbody>
-</table>
+| Type | Formats | Engine | Mode |
+| :--- | :--- | :--- | :---: |
+| **Images** | `JPG` `JPEG` `PNG` `WebP` `GIF` `TIFF` | Lossless byte / chunk / IFD stripper + EOF trailer trim | ![Lossless](https://img.shields.io/badge/LOSSLESS-10E59B?style=flat-square&labelColor=0F1419) |
+| **Images** | `HEIC` `HEIF` `AVIF` | ISOBMFF `meta -> iinf/iloc` scrubber + `ExifInterface` fallback | ![In-Place](https://img.shields.io/badge/IN--PLACE-38BDF8?style=flat-square&labelColor=0F1419) |
+| **Videos** | `MP4` `MOV` `MKV` `AVI` `WebM` `3GP` `M4V` | FFmpegKit stream-copy (`-c copy -dn -empty_hdlr_name 1`) | ![Stream-Copy](https://img.shields.io/badge/STREAM--COPY-A78BFA?style=flat-square&labelColor=0F1419) |
+| **Audio** | `MP3` `M4A` `FLAC` `OGG` `WAV` | FFmpegKit audio stream-copy (`-c:a copy -vn`) | ![Stream-Copy](https://img.shields.io/badge/STREAM--COPY-A78BFA?style=flat-square&labelColor=0F1419) |
+| **Docs** | `PDF` | Pure-Kotlin length-preserving `/Info` & XMP scrubber | ![In-Place](https://img.shields.io/badge/IN--PLACE-38BDF8?style=flat-square&labelColor=0F1419) |
 
 ---
 
-## ◈ Installation & Build
+## Installation & Build
 
-### ▸ Prebuilt APK
+### Prebuilt APK
+
 Download the latest release binary from **[GitHub Releases](https://github.com/hembramnishant50-glitch/MetaClean/releases/latest)**.
 
 > **Hardware note:** Bundled FFmpeg native libraries target `arm64-v8a` and `armeabi-v7a` physical Android devices.
 
-### ▸ Build from Source
+### Build from Source
 
 **Requirements:** JDK 21 (or 17+) · Android SDK Platform 36 · Build-Tools 35/36
 
@@ -325,22 +254,22 @@ app/build/outputs/apk/release/app-release-unsigned.apk
 
 ---
 
-## ◈ Verification
+## Verification
 
 | Check | Status | Verified Result |
 | :--- | :---: | :--- |
-| **Unit Tests (`MetaCleanEngineTest`)** | <img src="https://img.shields.io/badge/PASS-10E59B?style=flat-square" alt="Pass" /> | **28 / 28 passing** (`0` failures, `0` errors, `0` skipped) — magic-byte detection across all 20 formats, JPEG/PNG/WebP/GIF/TIFF stripping, GIF trailers containing `0x3B`, ICC behavior, Motion Photo extraction, PDF `/Info` + XMP length preservation, ISOBMFF `iinf`/`iloc` Exif zeroing, Audio/Video `attached_pic` FFmpeg args, Random Hex names, GPS precision, SHA-256, Room persistence & redaction, and TXT/JSON/CSV exports. |
-| **Android Lint (`lintDebug`)** | <img src="https://img.shields.io/badge/0%20ERRORS-10E59B?style=flat-square" alt="0 Errors" /> | **0 errors, 24 warnings** (remaining warnings are dependency update notices and `mipmap-anydpi-v26`). |
-| **Debug APK (`assembleDebug`)** | <img src="https://img.shields.io/badge/51%20MB-38BDF8?style=flat-square" alt="51 MB" /> | Built cleanly with full debug symbols. |
-| **Release APK (`assembleRelease`)** | <img src="https://img.shields.io/badge/30%20MB-A78BFA?style=flat-square" alt="30 MB" /> | R8 minified + resource-shrunk + `lintVitalRelease` passed (**41% smaller** than debug). |
-| **Permission Audit (`aapt2`)** | <img src="https://img.shields.io/badge/ZERO%20NET-10E59B?style=flat-square" alt="Zero Net" /> | Confirmed **no `INTERNET` permission** in merged release APK (`POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, plus WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`). |
+| **Unit Tests (`MetaCleanEngineTest`)** | ![Pass](https://img.shields.io/badge/PASS-10E59B?style=flat-square) | **28 / 28 passing** (`0` failures, `0` errors, `0` skipped) — magic-byte detection across all 20 formats, JPEG/PNG/WebP/GIF/TIFF stripping, GIF trailers containing `0x3B`, ICC behavior, Motion Photo extraction, PDF `/Info` + XMP length preservation, ISOBMFF `iinf`/`iloc` Exif zeroing, Audio/Video `attached_pic` FFmpeg args, Random Hex names, GPS precision, SHA-256, Room persistence & redaction, and TXT/JSON/CSV exports. |
+| **Android Lint (`lintDebug`)** | ![0 Errors](https://img.shields.io/badge/0%20ERRORS-10E59B?style=flat-square) | **0 errors, 24 warnings** (remaining warnings are dependency update notices and `mipmap-anydpi-v26`). |
+| **Debug APK (`assembleDebug`)** | ![51 MB](https://img.shields.io/badge/51%20MB-38BDF8?style=flat-square) | Built cleanly with full debug symbols. |
+| **Release APK (`assembleRelease`)** | ![30 MB](https://img.shields.io/badge/30%20MB-A78BFA?style=flat-square) | R8 minified + resource-shrunk + `lintVitalRelease` passed (**41% smaller** than debug). |
+| **Permission Audit (`aapt2`)** | ![Zero Net](https://img.shields.io/badge/ZERO%20NET-10E59B?style=flat-square) | Confirmed **no `INTERNET` permission** in merged release APK (`POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, plus WorkManager's `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`). |
 
 ---
 
-## ◈ Architecture
+## Architecture
 
 <details>
-<summary><strong>▸ Expand project structure</strong></summary>
+<summary><strong>Expand project structure</strong></summary>
 
 ```text
 MetaClean/
@@ -376,9 +305,7 @@ MetaClean/
 </details>
 
 <details>
-<summary><strong>▸ Known Limitations</strong></summary>
-
-<br />
+<summary><strong>Known Limitations</strong></summary>
 
 - **FFmpeg Native ABIs:** `io.github.maitrungduc1410:ffmpeg-kit-full:9.0.2` (LGPL v3.0) bundles `arm64-v8a` and `armeabi-v7a` binaries for physical Android phones (no `x86` / `x86_64` FFmpeg binaries).
 - **JPEG Orientation Bake:** Optional orientation baking rotates pixels at JPEG **Q98** (not DCT-domain `jpegtran`) and is clearly labeled `Q98` in the UI.
@@ -392,8 +319,8 @@ MetaClean/
 
 <div align="center">
 
-**MetaClean** is released under the [MIT License](LICENSE). Bundled FFmpegKit is licensed under **LGPL v3.0**.
+<p><strong>MetaClean</strong> is released under the <a href="LICENSE">MIT License</a>. Bundled FFmpegKit is licensed under <strong>LGPL v3.0</strong>.</p>
 
-<sub><a href="https://github.com/hembramnishant50-glitch/MetaClean">GitHub</a> · <a href="https://github.com/hembramnishant50-glitch/MetaClean/releases/latest">Releases</a> · Built for privacy-first sharing — <strong>100% offline</strong>.</sub>
+<p><sub><a href="https://github.com/hembramnishant50-glitch/MetaClean">GitHub</a> · <a href="https://github.com/hembramnishant50-glitch/MetaClean/releases/latest">Releases</a> · Built for privacy-first sharing — <strong>100% offline</strong>.</sub></p>
 
 </div>
