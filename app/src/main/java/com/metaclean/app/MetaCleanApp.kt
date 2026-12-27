@@ -15,8 +15,9 @@ class MetaCleanApp : Application(), Configuration.Provider, ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
-        // Best-effort cleanup of stale backups (>24h)
+        // Best-effort cleanup of stale backups (>24h) and old quick-share temp files (>10m)
         container.backupManager.cleanupStaleBackups()
+        container.cleanerEngine.cleanupOldQuickShareFiles()
     }
 
     override val workManagerConfiguration: Configuration

@@ -2,17 +2,21 @@ package com.metaclean.app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,46 +31,53 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.LocationOff
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.MovieFilter
 import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metaclean.app.domain.CleaningBatchSummary
 import com.metaclean.app.domain.DashboardStats
-import com.metaclean.app.ui.theme.VaultColors
+import com.metaclean.app.domain.ResumableBatchInfo
+import com.metaclean.app.ui.components.VaultAccentIconBox
+import com.metaclean.app.ui.components.VaultBrandIcon
+import com.metaclean.app.ui.components.VaultHeroCard
+import com.metaclean.app.ui.components.VaultIconCircleButton
+import com.metaclean.app.ui.components.VaultPulsingDot
+import com.metaclean.app.ui.theme.VaultTheme
 import com.metaclean.app.utils.FormatUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     stats: DashboardStats,
     recentBatches: List<CleaningBatchSummary>,
     hasActiveBatch: Boolean,
+    resumableBatch: ResumableBatchInfo?,
     onCleanPhotos: () -> Unit,
     onCleanVideos: () -> Unit,
     onBulkClean: () -> Unit,
@@ -75,162 +86,276 @@ fun HomeScreen(
     onOpenPrivacy: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenBatchReport: (String) -> Unit,
-    onResumeActiveBatch: () -> Unit
+    onResumeActiveBatch: () -> Unit,
+    onResumeInterruptedBatch: () -> Unit,
+    onDiscardInterruptedBatch: () -> Unit
 ) {
+    val p = VaultTheme.palette
+
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
+        containerColor = p.bgCanvas
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(p.bgCanvas)
+                .padding(innerPadding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            // Top Header matching redesign
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(VaultColors.EmeraldGlow, VaultColors.CyanAccent)
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.Shield,
-                                contentDescription = null,
-                                tint = Color(0xFF051A17),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                        VaultBrandIcon(size = 44.dp)
                         Column {
-                            Text("MetaClean", style = MaterialTheme.typography.titleLarge)
                             Text(
-                                "FORENSIC PRIVACY VAULT",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
+                                text = "MetaClean",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = p.textPrimary
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = "FORENSIC PRIVACY VAULT",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 9.5.sp,
+                                    letterSpacing = 1.5.sp
+                                ),
+                                color = p.accent
                             )
                         }
                     }
-                },
-                actions = {
-                    IconButton(onClick = onOpenPrivacy) {
-                        Icon(Icons.Outlined.Lock, contentDescription = "Privacy Info")
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VaultIconCircleButton(
+                            icon = Icons.Outlined.Lock,
+                            contentDescription = "Privacy and Offline Guarantee",
+                            onClick = onOpenPrivacy
+                        )
+                        VaultIconCircleButton(
+                            icon = Icons.Outlined.Settings,
+                            contentDescription = "Settings",
+                            onClick = onOpenSettings
+                        )
                     }
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(Icons.Outlined.Settings, contentDescription = "Settings")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
-            )
-        }
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+                }
+            }
+
+            // Active batch banner (shown only while a background job is running)
             if (hasActiveBatch) {
                 item {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
                             .clickable(onClick = onResumeActiveBatch),
                         shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f))
+                        color = p.accentSoft,
+                        border = BorderStroke(1.dp, p.accentBorder)
                     ) {
                         Row(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            VaultAccentIconBox(
+                                icon = Icons.Outlined.AutoAwesome,
+                                accent = p.accent,
+                                size = 36.dp,
+                                iconSize = 18.dp,
+                                cornerRadius = 11.dp
+                            )
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("Sanitization in progress", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                                Text("Tap to view live shield progress", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
+                                Text(
+                                    "Sanitization in progress",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = p.textPrimary
+                                )
+                                Text(
+                                    "Tap to view live shield progress",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = p.textSecondary
+                                )
                             }
-                            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Icon(
+                                Icons.Outlined.ChevronRight,
+                                contentDescription = null,
+                                tint = p.accent
+                            )
                         }
                     }
                 }
-            }
-
-            // Flagship Vault Hero Card
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    Color(0xFF072B24),
-                                    Color(0xFF061B22),
-                                    Color(0xFF0B1419)
-                                )
-                            )
-                        )
-                        .padding(22.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top
+            } else if (resumableBatch != null) {
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = p.amber.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, p.amber.copy(alpha = 0.35f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Column {
                                 Text(
-                                    "FILES SANITIZED",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = VaultColors.EmeraldGlow.copy(alpha = 0.85f)
+                                    "Interrupted batch found",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = p.textPrimary
                                 )
-                                Spacer(Modifier.height(2.dp))
                                 Text(
-                                    "${stats.totalFilesCleaned}",
-                                    style = MaterialTheme.typography.headlineLarge,
-                                    color = Color.White
+                                    "${resumableBatch.completedCount} / ${resumableBatch.totalCount} completed before stop. Resume from where it left off?",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = p.textSecondary
                                 )
                             }
-                            Surface(
-                                color = VaultColors.EmeraldGlow.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(1.dp, VaultColors.EmeraldGlow.copy(alpha = 0.4f)),
-                                modifier = Modifier.clickable(onClick = onOpenPrivacy)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable(onClick = onDiscardInterruptedBatch),
+                                    shape = CircleShape,
+                                    color = p.bgSurface2,
+                                    border = BorderStroke(1.dp, p.borderHairline)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(VaultColors.EmeraldGlow)
+                                    Text(
+                                        "Discard",
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                                        color = p.textSecondary
                                     )
-                                    Text("ZERO-NET", style = MaterialTheme.typography.labelSmall, color = VaultColors.EmeraldGlow)
+                                }
+                                Surface(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable(onClick = onResumeInterruptedBatch),
+                                    shape = CircleShape,
+                                    color = p.accent
+                                ) {
+                                    Text(
+                                        "Resume Batch",
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                                        color = p.accentInk
+                                    )
                                 }
                             }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            HeroMetricPill("Trackers Killed", "${stats.totalFieldsRemoved}", VaultColors.EmeraldGlow, Modifier.weight(1f))
-                            HeroMetricPill("Data Stripped", FormatUtils.formatFileSize(stats.totalBytesSaved), VaultColors.CyanAccent, Modifier.weight(1f))
-                            HeroMetricPill("Batches", "${stats.totalBatches}", Color(0xFFE2E8F0), Modifier.weight(0.78f))
                         }
                     }
                 }
             }
 
-            // Protection Shield Strip
+            // Hero Stat Card
+            item {
+                VaultHeroCard(
+                    cornerRadius = 24.dp,
+                    contentPadding = PaddingValues(20.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "FILES SANITIZED",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                letterSpacing = 1.3.sp
+                            ),
+                            color = p.textSecondary
+                        )
+                        Surface(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable(onClick = onOpenPrivacy),
+                            shape = CircleShape,
+                            color = p.accentSoft,
+                            border = BorderStroke(1.dp, p.accentBorder)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                VaultPulsingDot(color = p.accent, size = 6.dp)
+                                Text(
+                                    text = "ZERO-NET",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 10.sp,
+                                        letterSpacing = 0.8.sp
+                                    ),
+                                    color = p.accent
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+
+                    Text(
+                        text = "${stats.totalFilesCleaned}",
+                        style = MaterialTheme.typography.displayLarge,
+                        color = p.textPrimary
+                    )
+
+                    Spacer(Modifier.height(18.dp))
+                    HorizontalDivider(thickness = 1.dp, color = p.borderHairline)
+                    Spacer(Modifier.height(14.dp))
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        HeroMetricCell(
+                            value = "${stats.totalFieldsRemoved}",
+                            label = "Trackers Killed",
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp)
+                        )
+                        VerticalDivider(
+                            thickness = 1.dp,
+                            color = p.borderHairline,
+                            modifier = Modifier.fillMaxHeight()
+                        )
+                        HeroMetricCell(
+                            value = FormatUtils.formatFileSize(stats.totalBytesSaved),
+                            label = "Data Stripped",
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 12.dp)
+                        )
+                        VerticalDivider(
+                            thickness = 1.dp,
+                            color = p.borderHairline,
+                            modifier = Modifier.fillMaxHeight()
+                        )
+                        HeroMetricCell(
+                            value = "${stats.totalBatches}",
+                            label = "Batches",
+                            modifier = Modifier
+                                .weight(0.8f)
+                                .padding(start = 12.dp)
+                        )
+                    }
+                }
+            }
+
+            // Capability Pills Strip
             item {
                 Row(
                     modifier = Modifier
@@ -238,79 +363,101 @@ fun HomeScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ProtectionPill(Icons.Outlined.LocationOff, "GPS & ©xyz", VaultColors.CrimsonAlert)
-                    ProtectionPill(Icons.Outlined.AutoAwesome, "C2PA & AI Prompts", VaultColors.VioletAi)
-                    ProtectionPill(Icons.Outlined.MovieFilter, "Motion Trailers", VaultColors.SignalAmber)
-                    ProtectionPill(Icons.Outlined.Tag, "Anon Filenames", VaultColors.CyanAccent)
-                    ProtectionPill(Icons.Outlined.Share, "Share-to-Clean", VaultColors.EmeraldGlow)
+                    CapabilityPill(Icons.Outlined.LocationOn, "GPS & Exif", p.accent)
+                    CapabilityPill(Icons.Outlined.AutoAwesome, "C2PA & AI Prompts", p.violet)
+                    CapabilityPill(Icons.Outlined.PlayCircle, "Motion Trailers", p.amber)
+                    CapabilityPill(Icons.Outlined.Tag, "Random Hex Names", p.sky)
+                    CapabilityPill(Icons.Outlined.Share, "One-Tap Share", p.emerald)
                 }
             }
 
-            // 2x2 Bento Quick Actions
-            item {
-                Text("Sanitize Media", style = MaterialTheme.typography.titleMedium)
-            }
-
+            // Sanitize Media 2×2 Bento Grid
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        BentoActionCard(
-                            title = "Clean Photos",
-                            subtitle = "JPG · PNG · WebP · HEIC · GIF · TIFF",
-                            icon = Icons.Outlined.PhotoLibrary,
-                            accent = VaultColors.EmeraldGlow,
-                            onClick = onCleanPhotos,
-                            modifier = Modifier.weight(1f)
-                        )
-                        BentoActionCard(
-                            title = "Clean Videos",
-                            subtitle = "MP4 · MOV · MKV · AVI · WebM · 3GP",
-                            icon = Icons.Outlined.Videocam,
-                            accent = VaultColors.CyanAccent,
-                            onClick = onCleanVideos,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        BentoActionCard(
-                            title = "Bulk Vault",
-                            subtitle = "Multi-select hundreds of files fast",
-                            icon = Icons.Outlined.SelectAll,
-                            accent = VaultColors.VioletAi,
-                            onClick = onBulkClean,
-                            modifier = Modifier.weight(1f)
-                        )
-                        BentoActionCard(
-                            title = "Folder Tree",
-                            subtitle = "Recursive SAF scan & exclusions",
-                            icon = Icons.Outlined.FolderOpen,
-                            accent = VaultColors.SignalAmber,
-                            onClick = onSelectFolder,
-                            modifier = Modifier.weight(1f)
-                        )
+                    Text(
+                        text = "Sanitize Media",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                        color = p.textPrimary,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            BentoActionCard(
+                                title = "Clean Photos",
+                                subtitle = "JPG · PNG · WebP · HEIC · AVIF · TIFF",
+                                monoSubtitle = true,
+                                icon = Icons.Outlined.PhotoLibrary,
+                                accent = p.emerald,
+                                onClick = onCleanPhotos,
+                                modifier = Modifier.weight(1f)
+                            )
+                            BentoActionCard(
+                                title = "Clean Videos",
+                                subtitle = "MP4 · MOV · MKV · AVI · WebM · 3GP",
+                                monoSubtitle = true,
+                                icon = Icons.Outlined.Videocam,
+                                accent = p.sky,
+                                onClick = onCleanVideos,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            BentoActionCard(
+                                title = "Bulk Vault",
+                                subtitle = "Photos, videos, audio & PDFs",
+                                monoSubtitle = false,
+                                icon = Icons.Outlined.Layers,
+                                accent = p.violet,
+                                onClick = onBulkClean,
+                                modifier = Modifier.weight(1f)
+                            )
+                            BentoActionCard(
+                                title = "Folder Tree",
+                                subtitle = "Recursive SAF scan & exclusions",
+                                monoSubtitle = false,
+                                icon = Icons.Outlined.FolderOpen,
+                                accent = p.amber,
+                                onClick = onSelectFolder,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
 
-            // Recent Activity
+            // Recent Activity Section
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Recent Activity", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Recent Activity",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                        color = p.textPrimary,
+                        modifier = Modifier.padding(horizontal = 2.dp)
+                    )
                     if (recentBatches.isNotEmpty()) {
                         TextButton(onClick = onOpenHistory) {
-                            Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Outlined.History,
+                                contentDescription = null,
+                                tint = p.accent,
+                                modifier = Modifier.size(16.dp)
+                            )
                             Spacer(Modifier.width(4.dp))
-                            Text("All Reports")
+                            Text(
+                                "All Reports",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
+                                color = p.accent
+                            )
                         }
                     }
                 }
@@ -320,68 +467,120 @@ fun HomeScreen(
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        shape = RoundedCornerShape(24.dp),
+                        color = p.bgSurface,
+                        border = BorderStroke(1.dp, p.borderHairline)
                     ) {
                         Column(
-                            modifier = Modifier.padding(24.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 24.dp, vertical = 26.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(
-                                Icons.Outlined.Shield,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(36.dp)
+                            VaultAccentIconBox(
+                                icon = Icons.Outlined.VerifiedUser,
+                                accent = p.accent,
+                                size = 48.dp,
+                                iconSize = 24.dp,
+                                cornerRadius = 16.dp
                             )
-                            Text("Ready to scrub", style = MaterialTheme.typography.titleSmall)
                             Text(
-                                "Pick files, folders, or share directly from your Gallery to MetaClean to eradicate tracking metadata offline.",
+                                text = "Ready to scrub",
+                                style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                                color = p.textPrimary
+                            )
+                            Text(
+                                text = "Pick files, folders, or share directly from your Gallery to MetaClean to eradicate tracking metadata offline.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = p.textSecondary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 8.dp)
                             )
                         }
                     }
                 }
             } else {
                 items(recentBatches, key = { it.batchId }) { batch ->
-                    RecentBatchCard(batch = batch, onClick = { onOpenBatchReport(batch.batchId) })
+                    RecentBatchCard(
+                        batch = batch,
+                        onClick = { onOpenBatchReport(batch.batchId) }
+                    )
                 }
             }
+
+            item { Spacer(Modifier.height(12.dp)) }
         }
     }
 }
 
 @Composable
-private fun HeroMetricPill(label: String, value: String, valueColor: Color, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        color = Color.White.copy(alpha = 0.06f),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.1f))
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
-            Text(value, style = MaterialTheme.typography.titleMedium, color = valueColor, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFFA7BFC6), maxLines = 1)
-        }
+private fun HeroMetricCell(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    val p = VaultTheme.palette
+    Column(modifier = modifier) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontFamily = FontFamily.Monospace,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum"
+            ),
+            color = p.textPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Normal,
+                letterSpacing = 0.sp
+            ),
+            color = p.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 @Composable
-private fun ProtectionPill(icon: ImageVector, label: String, accent: Color) {
+private fun CapabilityPill(
+    icon: ImageVector,
+    label: String,
+    accent: Color
+) {
+    val p = VaultTheme.palette
     Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = accent.copy(alpha = 0.12f),
-        border = BorderStroke(0.75.dp, accent.copy(alpha = 0.35f))
+        shape = CircleShape,
+        color = p.bgSurface,
+        border = BorderStroke(1.dp, p.borderHairline)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = p.textPrimary
+            )
         }
     }
 }
@@ -390,39 +589,62 @@ private fun ProtectionPill(icon: ImageVector, label: String, accent: Color) {
 private fun BentoActionCard(
     title: String,
     subtitle: String,
+    monoSubtitle: Boolean,
     icon: ImageVector,
     accent: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val p = VaultTheme.palette
     Surface(
         modifier = modifier
+            .heightIn(min = 134.dp)
             .clip(RoundedCornerShape(22.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+        color = p.bgSurface,
+        border = BorderStroke(1.dp, p.borderHairline)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            VaultAccentIconBox(
+                icon = icon,
+                accent = accent,
+                size = 40.dp,
+                iconSize = 20.dp,
+                cornerRadius = 12.dp
+            )
+            Spacer(Modifier.height(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = p.textPrimary
+                )
+                Text(
+                    text = subtitle,
+                    style = if (monoSubtitle) {
+                        MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Normal,
+                            letterSpacing = 0.sp,
+                            lineHeight = 13.5.sp
+                        )
+                    } else {
+                        MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 11.sp,
+                            lineHeight = 14.5.sp
+                        )
+                    },
+                    color = p.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -430,45 +652,59 @@ private fun BentoActionCard(
 }
 
 @Composable
-fun RecentBatchCard(batch: CleaningBatchSummary, onClick: () -> Unit) {
+fun RecentBatchCard(
+    batch: CleaningBatchSummary,
+    onClick: () -> Unit
+) {
+    val p = VaultTheme.palette
     val cleaned = batch.successCount + batch.partialCount
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        shape = RoundedCornerShape(20.dp),
+        color = p.bgSurface,
+        border = BorderStroke(1.dp, p.borderHairline)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            VaultAccentIconBox(
+                icon = Icons.Outlined.CheckCircle,
+                accent = if (batch.failedCount > 0) p.amber else p.accent,
+                size = 42.dp,
+                iconSize = 20.dp,
+                cornerRadius = 13.dp
+            )
             Column(modifier = Modifier.weight(1f)) {
-                Text("$cleaned / ${batch.totalCount} file(s) sanitized", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "${batch.totalFieldsRemoved} trackers removed • ${FormatUtils.formatDateTime(batch.finishedAtMs)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "$cleaned / ${batch.totalCount} file(s) sanitized",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = p.textPrimary
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "${batch.totalFieldsRemoved} trackers removed · ${FormatUtils.formatDateTime(batch.finishedAtMs)}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Normal,
+                        letterSpacing = 0.sp,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = p.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(
+                Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = p.textMuted
+            )
         }
     }
 }

@@ -53,5 +53,24 @@ data class CleaningItemEntity(
     val verificationPassed: Boolean,
     val verificationMessage: String,
     val errorMessage: String?,
-    val processingTimeMs: Long
+    val processingTimeMs: Long,
+    val riskScoreBefore: Int = 0,
+    val riskScoreAfter: Int = 0,
+    val trailingBytesStripped: Long = 0L,
+    val sha256Before: String? = null,
+    val sha256After: String? = null,
+    val remainingReason: String? = null,
+    val extractedVideoUri: String? = null
+)
+
+/** Persists active/interrupted batch state so an OS-killed batch can resume safely. */
+@Entity(tableName = "batch_jobs")
+data class BatchJobStateEntity(
+    @PrimaryKey val batchId: String,
+    val status: String, // RUNNING, INTERRUPTED, COMPLETED
+    val completedCount: Int,
+    val totalCount: Int,
+    val completedUrisJson: String,
+    val payloadPath: String,
+    val updatedAtMs: Long
 )

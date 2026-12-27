@@ -13,7 +13,9 @@ import com.metaclean.app.domain.MediaType
 import com.metaclean.app.domain.MetadataCategory
 import com.metaclean.app.domain.MetadataField
 import com.metaclean.app.domain.MetadataReport
+import com.metaclean.app.domain.QuickRiskBadge
 import com.metaclean.app.domain.SupportedFormat
+import com.metaclean.app.utils.FormatUtils
 import com.metaclean.app.utils.SafeLog
 import org.json.JSONObject
 import java.io.File
@@ -55,10 +57,38 @@ class MetadataInspector(private val context: Context) {
             }
         }
 
-        return if (format.mediaType == MediaType.IMAGE) {
-            inspectImageUri(uri, fileName, fileSizeBytes, format)
-        } else {
-            inspectVideoUri(uri, fileName, fileSizeBytes, format)
+        return when (format.mediaType) {
+            MediaType.IMAGE -> inspectImageUri(uri, fileName, fileSizeBytes, format)
+            MediaType.VIDEO, MediaType.AUDIO -> inspectVideoUri(uri, fileName, fileSizeBytes, format)
+            MediaType.DOCUMENT -> inspectPdfUri(uri, fileName, fileSizeBytes, format)
+            MediaType.UNSUPPORTED -> MetadataReport(
+                fileName = fileName,
+                fileSizeBytes = fileSizeBytes,
+                detectedFormat = null,
+                fields = emptyList(),
+                isReadable = false,
+                errorMessage = "Unsupported file format"
+            )
+        }
+    }
+
+    /** Lightweight risk scan for Media Browser thumbnail badges. */
+    fun quickScanRisk(uri: Uri, fileName: String, fileSizeBytes: Long, mimeType: String?): QuickRiskBadge {
+        return try {
+            val report = inspectUri(uri, fileName, fileSizeBytes, mimeType)
+            val pills = buildList {
+                if (report.hasLocationData) add("GPS")
+                if (report.threatTags.any { it.contains("C2PA", ignoreCase = true) || it.contains("AI", ignoreCase = true) }) add("C2PA")
+                if (report.hasHiddenTrailer) add("TRAILER")
+                if (report.threatTags.any { it.contains("Serial", ignoreCase = true) }) add("ID")
+            }.take(2)
+            QuickRiskBadge(
+                score = report.riskScore,
+                level = report.riskLevel,
+                pills = pills
+            )
+        } catch (_: Exception) {
+            QuickRiskBadge(0, com.metaclean.app.domain.RiskLevel.CLEAN, emptyList())
         }
     }
 
@@ -85,11 +115,74 @@ class MetadataInspector(private val context: Context) {
                 errorMessage = "Unsupported file format"
             )
 
-        return if (format.mediaType == MediaType.IMAGE) {
-            inspectImageFile(file, fileName, format)
-        } else {
-            inspectVideoFile(file, fileName, format)
+        return when (format.mediaType) {
+            MediaType.IMAGE -> inspectImageFile(file, fileName, format)
+            MediaType.VIDEO, MediaType.AUDIO -> inspectVideoFile(file, fileName, format)
+            MediaType.DOCUMENT -> inspectPdfFile(file, fileName, format)
+            MediaType.UNSUPPORTED -> MetadataReport(
+                fileName = fileName,
+                fileSizeBytes = file.length(),
+                detectedFormat = null,
+                fields = emptyList(),
+                isReadable = false,
+                errorMessage = "Unsupported file format"
+            )
         }
+    }
+
+    private fun inspectPdfUri(
+        uri: Uri,
+        fileName: String,
+        fileSizeBytes: Long,
+        format: SupportedFormat
+    ): MetadataReport {
+        if (fileSizeBytes > 40L * 1024L * 1024L) {
+            return MetadataReport(
+                fileName = fileName,
+                fileSizeBytes = fileSizeBytes,
+                detectedFormat = format,
+                fields = emptyList(),
+                warnings = listOf("PDF larger than 40 MB skipped for preview."),
+                isReadable = true
+            )
+        }
+        var tempFile: File? = null
+        return try {
+            tempFile = File.createTempFile("mc_pdf_", ".pdf", context.cacheDir)
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                tempFile.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
+            } ?: return MetadataReport(fileName, fileSizeBytes, format, emptyList(), isReadable = false, errorMessage = "Unable to open PDF")
+            inspectPdfFile(tempFile, fileName, format)
+        } catch (e: Exception) {
+            MetadataReport(fileName, fileSizeBytes, format, emptyList(), isReadable = false, errorMessage = e.message)
+        } finally {
+            tempFile?.delete()
+        }
+    }
+
+    private fun inspectPdfFile(file: File, fileName: String, format: SupportedFormat): MetadataReport {
+        val (fields, warnings) = PdfMetadataCleaner.inspect(file)
+        val risk = PrivacyRiskAnalyzer.analyze(fields, hasHiddenTrailer = false)
+        val valid = try {
+            FileInputStream(file).use { input ->
+                val hdr = ByteArray(5)
+                input.read(hdr) == 5 && String(hdr, Charsets.US_ASCII) == "%PDF-"
+            }
+        } catch (_: Exception) {
+            false
+        }
+        return MetadataReport(
+            fileName = fileName,
+            fileSizeBytes = file.length(),
+            detectedFormat = format,
+            fields = fields,
+            warnings = warnings,
+            isReadable = valid,
+            errorMessage = if (!valid) "Invalid PDF signature" else null,
+            riskScore = risk.score,
+            riskLevel = risk.level,
+            threatTags = risk.threatTags
+        )
     }
 
     private fun inspectImageUri(
@@ -140,6 +233,8 @@ class MetadataInspector(private val context: Context) {
         }
 
         val risk = PrivacyRiskAnalyzer.analyze(fields.values.toList(), hasHiddenTrailer = false)
+        val gpsCoord = fields.values.firstOrNull { it.category == MetadataCategory.LOCATION && it.tag.contains("Coord", true) }?.value
+        val hasTz = fields.values.any { it.tag.contains("offset", true) || it.tag.contains("timezone", true) || it.tag.contains("time zone", true) }
         return MetadataReport(
             fileName = fileName,
             fileSizeBytes = fileSizeBytes,
@@ -152,7 +247,9 @@ class MetadataInspector(private val context: Context) {
             riskScore = risk.score,
             riskLevel = risk.level,
             threatTags = risk.threatTags,
-            hasHiddenTrailer = false
+            hasHiddenTrailer = false,
+            gpsPrecision = gpsCoord?.let { FormatUtils.estimateGpsPrecision(it) },
+            hasTimezoneLeak = hasTz
         )
     }
 
@@ -193,6 +290,8 @@ class MetadataInspector(private val context: Context) {
             fields.putIfAbsent(f.uniqueKey, f)
         }
         val risk = PrivacyRiskAnalyzer.analyze(fields.values.toList(), hasHiddenTrailer = deepScan.hasHiddenTrailer)
+        val gpsCoord = fields.values.firstOrNull { it.category == MetadataCategory.LOCATION && it.tag.contains("Coord", true) }?.value
+        val hasTz = fields.values.any { it.tag.contains("offset", true) || it.tag.contains("timezone", true) || it.tag.contains("time zone", true) }
 
         return MetadataReport(
             fileName = fileName,
@@ -206,7 +305,9 @@ class MetadataInspector(private val context: Context) {
             riskScore = risk.score,
             riskLevel = risk.level,
             threatTags = risk.threatTags,
-            hasHiddenTrailer = deepScan.hasHiddenTrailer
+            hasHiddenTrailer = deepScan.hasHiddenTrailer,
+            gpsPrecision = gpsCoord?.let { FormatUtils.estimateGpsPrecision(it) },
+            hasTimezoneLeak = hasTz
         )
     }
 
@@ -454,6 +555,8 @@ class MetadataInspector(private val context: Context) {
             fields.putIfAbsent(f.uniqueKey, f)
         }
         val risk = PrivacyRiskAnalyzer.analyze(fields.values.toList(), hasHiddenTrailer = deepScan.hasHiddenTrailer)
+        val gpsCoord = fields.values.firstOrNull { it.category == MetadataCategory.LOCATION }?.value
+        val hasTz = fields.values.any { it.tag.contains("offset", true) || it.tag.contains("timezone", true) }
 
         return MetadataReport(
             fileName = fileName,
@@ -472,7 +575,9 @@ class MetadataInspector(private val context: Context) {
             riskScore = risk.score,
             riskLevel = risk.level,
             threatTags = risk.threatTags,
-            hasHiddenTrailer = deepScan.hasHiddenTrailer
+            hasHiddenTrailer = deepScan.hasHiddenTrailer,
+            gpsPrecision = gpsCoord?.let { FormatUtils.estimateGpsPrecision(it) },
+            hasTimezoneLeak = hasTz
         )
     }
 
@@ -505,6 +610,7 @@ class MetadataInspector(private val context: Context) {
             try { retriever.release() } catch (_: Exception) {}
         }
 
+        val risk = PrivacyRiskAnalyzer.analyze(fields.values.toList(), hasHiddenTrailer = false)
         return MetadataReport(
             fileName = fileName,
             fileSizeBytes = fileSizeBytes,
@@ -514,7 +620,11 @@ class MetadataInspector(private val context: Context) {
             width = width,
             height = height,
             durationMs = durationMs,
-            isReadable = readable
+            isReadable = readable,
+            riskScore = risk.score,
+            riskLevel = risk.level,
+            threatTags = risk.threatTags,
+            hasHiddenTrailer = false
         )
     }
 
@@ -529,7 +639,6 @@ class MetadataInspector(private val context: Context) {
             val value = tags.optString(key).trim()
             if (value.isEmpty()) continue
             if (MetadataClassifier.isStructuralOnly(source, key)) continue
-            // Skip FFmpeg's default placeholder handler names like "VideoHandler"/"SoundHandler" only if empty
             val field = MetadataClassifier.classify(source, key, value)
             out[field.uniqueKey] = field
         }

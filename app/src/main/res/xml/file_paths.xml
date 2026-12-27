@@ -2,5 +2,6 @@
 <paths>
     <cache-path name="shared_reports" path="reports/" />
     <cache-path name="cleaned_cache" path="cleaned/" />
+    <cache-path name="quick_share" path="quick_share/" />
     <files-path name="backups" path="backups/" />
 </paths>

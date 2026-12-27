@@ -4,6 +4,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,46 +15,51 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metaclean.app.domain.BatchProgress
 import com.metaclean.app.ui.components.StatusBadge
-import com.metaclean.app.ui.theme.VaultColors
+import com.metaclean.app.ui.components.VaultHeroCard
+import com.metaclean.app.ui.components.VaultSectionEyebrow
+import com.metaclean.app.ui.components.VaultTopBar
+import com.metaclean.app.ui.theme.VaultTheme
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CleaningScreen(
     progress: BatchProgress?,
     onCancel: () -> Unit,
     onDoneNavigateHome: () -> Unit
 ) {
+    val p = VaultTheme.palette
     val targetFraction = progress?.fraction ?: 0f
     val animatedFraction by animateFloatAsState(
         targetValue = targetFraction,
@@ -62,47 +69,58 @@ fun CleaningScreen(
     val pct = (targetFraction * 100f).roundToInt()
 
     Scaffold(
+        containerColor = p.bgCanvas,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(Icons.Outlined.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Text("Sanitizing Media", style = MaterialTheme.typography.titleMedium)
-                    }
-                }
+            VaultTopBar(
+                title = "Sanitizing Media",
+                subtitle = if (progress?.isRunning == false) "Finalizing report…" else "100% offline on-device",
+                showDivider = true
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 4.dp) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
-                ) {
-                    if (progress == null || progress.isRunning) {
-                        OutlinedButton(
-                            onClick = onCancel,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            ),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
-                        ) {
-                            Icon(Icons.Outlined.Close, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.padding(horizontal = 4.dp))
-                            Text("Cancel Batch")
-                        }
-                    } else {
-                        OutlinedButton(
-                            onClick = onDoneNavigateHome,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Text("Back to Vault")
+            Surface(color = p.bgSurface) {
+                Column(modifier = Modifier.navigationBarsPadding()) {
+                    HorizontalDivider(thickness = 1.dp, color = p.borderHairline)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        if (progress == null || progress.isRunning) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(46.dp)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onCancel),
+                                shape = CircleShape,
+                                color = p.rose.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, p.rose.copy(alpha = 0.35f))
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(Icons.Outlined.Close, contentDescription = null, tint = p.rose, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Cancel Batch", style = MaterialTheme.typography.labelLarge, color = p.rose)
+                                }
+                            }
+                        } else {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(46.dp)
+                                    .clip(CircleShape)
+                                    .clickable(onClick = onDoneNavigateHome),
+                                shape = CircleShape,
+                                color = p.bgSurface2,
+                                border = BorderStroke(1.dp, p.borderHairline)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("Back to Vault", style = MaterialTheme.typography.labelLarge, color = p.textPrimary)
+                                }
+                            }
                         }
                     }
                 }
@@ -112,6 +130,7 @@ fun CleaningScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(p.bgCanvas)
                 .padding(padding)
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -119,23 +138,19 @@ fun CleaningScreen(
             Spacer(Modifier.height(2.dp))
 
             // Animated Circular Shield Progress Ring
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+            VaultHeroCard(
+                cornerRadius = 24.dp,
+                contentPadding = PaddingValues(22.dp)
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(22.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Box(modifier = Modifier.size(148.dp), contentAlignment = Alignment.Center) {
-                        val track = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                        val track = p.borderStrong
                         Canvas(modifier = Modifier.size(148.dp)) {
-                            val stroke = Stroke(width = 12.dp.toPx(), cap = StrokeCap.Round)
+                            val stroke = Stroke(width = 11.dp.toPx(), cap = StrokeCap.Round)
                             drawArc(
                                 color = track,
                                 startAngle = 0f,
@@ -145,7 +160,7 @@ fun CleaningScreen(
                             )
                             drawArc(
                                 brush = Brush.sweepGradient(
-                                    listOf(VaultColors.EmeraldGlow, VaultColors.CyanAccent, VaultColors.EmeraldGlow)
+                                    listOf(p.accent, p.sky, p.accent)
                                 ),
                                 startAngle = -90f,
                                 sweepAngle = 360f * animatedFraction.coerceAtLeast(0.02f),
@@ -157,13 +172,16 @@ fun CleaningScreen(
                             Text(
                                 "$pct%",
                                 style = MaterialTheme.typography.headlineLarge,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = p.accent,
                                 fontWeight = FontWeight.ExtraBold
                             )
                             Text(
                                 "${progress?.completedCount ?: 0} / ${progress?.totalCount ?: 0}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = p.textSecondary
                             )
                         }
                     }
@@ -171,14 +189,21 @@ fun CleaningScreen(
                     Text(
                         progress?.currentFileName?.ifBlank { "Preparing files…" } ?: "Preparing files…",
                         style = MaterialTheme.typography.titleSmall,
+                        color = p.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         if (progress?.isRunning == false) "Finalizing verification report…"
-                        else "Remaining: ${progress?.remainingCount ?: 0} • 100% offline on-device",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        else "Remaining: ${progress?.remainingCount ?: 0} · 100% offline on-device",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Normal,
+                            letterSpacing = 0.sp,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = p.textSecondary
                     )
                 }
             }
@@ -187,25 +212,28 @@ fun CleaningScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                ProgressCounterTile("Clean", "${progress?.successCount ?: 0}", VaultColors.EmeraldGlow, Modifier.weight(1f))
-                ProgressCounterTile("Partial", "${progress?.partialCount ?: 0}", VaultColors.SignalAmber, Modifier.weight(1f))
-                ProgressCounterTile("Skipped", "${progress?.skippedCount ?: 0}", VaultColors.CyanAccent, Modifier.weight(1f))
-                ProgressCounterTile("Failed", "${progress?.failedCount ?: 0}", VaultColors.CrimsonAlert, Modifier.weight(1f))
+                ProgressCounterTile("Clean", "${progress?.successCount ?: 0}", p.accent, Modifier.weight(1f))
+                ProgressCounterTile("Partial", "${progress?.partialCount ?: 0}", p.amber, Modifier.weight(1f))
+                ProgressCounterTile("Skipped", "${progress?.skippedCount ?: 0}", p.sky, Modifier.weight(1f))
+                ProgressCounterTile("Failed", "${progress?.failedCount ?: 0}", p.rose, Modifier.weight(1f))
             }
 
-            Text("Live Log", style = MaterialTheme.typography.titleSmall)
+            VaultSectionEyebrow("Live Log")
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(progress?.recentResults.orEmpty(), key = { it.sourceUri + it.fileName }) { item ->
+                itemsIndexed(
+                    progress?.recentResults.orEmpty(),
+                    key = { idx, item -> "${idx}_${item.sourceUri}_${item.fileName}" }
+                ) { _, item ->
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow,
-                        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        shape = RoundedCornerShape(16.dp),
+                        color = p.bgSurface,
+                        border = BorderStroke(1.dp, p.borderHairline)
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -213,15 +241,27 @@ fun CleaningScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(item.fileName, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
-                                    "${item.removedFields.size} stripped • ${item.formatName}" +
-                                        if (item.riskScoreBefore > 0) " • risk ${item.riskScoreBefore}→${item.riskScoreAfter}" else "",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    item.fileName,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = p.textPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "${item.removedFields.size} stripped · ${item.formatName}" +
+                                        if (item.riskScoreBefore > 0) " · risk ${item.riskScoreBefore}→${item.riskScoreAfter}" else "",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Normal,
+                                        letterSpacing = 0.sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = p.textSecondary
                                 )
                             }
-                            Spacer(Modifier.padding(horizontal = 4.dp))
+                            Spacer(Modifier.width(8.dp))
                             StatusBadge(status = item.status)
                         }
                     }
@@ -238,18 +278,37 @@ private fun ProgressCounterTile(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
+    val p = VaultTheme.palette
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(0.75.dp, accent.copy(alpha = 0.25f))
+        color = p.bgSurface,
+        border = BorderStroke(1.dp, p.borderHairline)
     ) {
         Column(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(value, style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.ExtraBold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                value,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = accent,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Normal,
+                    letterSpacing = 0.sp
+                ),
+                color = p.textSecondary
+            )
         }
     }
 }

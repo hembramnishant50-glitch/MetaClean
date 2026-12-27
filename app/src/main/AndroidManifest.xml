@@ -31,21 +31,41 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Share-to-Clean: receive single photo/video directly from Gallery or other apps -->
+            <!-- Share-to-Clean: receive single photo/video/audio/PDF directly -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
                 <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
-            <!-- Share-to-Clean: receive multiple photos/videos directly -->
+            <!-- Share-to-Clean: receive multiple media/audio/PDF files directly -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
                 <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
+            <!-- Long-press launcher app shortcuts -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Quick Settings Tile -->
+        <service
+            android:name=".services.MetaCleanTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_monochrome"
+            android:label="@string/qs_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- WorkManager foreground service type declaration for Android 14+ -->
         <service
@@ -53,7 +73,7 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
-        <!-- FileProvider for sharing cleaned files and exported reports -->
+        <!-- FileProvider for sharing cleaned files, backups, and exported reports -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

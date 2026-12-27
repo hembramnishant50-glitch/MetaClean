@@ -12,7 +12,7 @@ object MetadataClassifier {
         "number of tables", "file name", "file size", "file modified date",
         "detected file type name", "detected file type long name", "detected mime type",
         "expected file name extension", "exif image width", "exif image height",
-        "image width", "image height", "bits per sample", "samples per pixel",
+        "bits per sample", "samples per pixel",
         "color space", "compression", "photometric interpretation", "orientation",
         "pixel x dimension", "pixel y dimension", "x resolution", "y resolution",
         "resolution unit", "rows per strip", "strip offsets", "strip byte counts",

@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,11 +13,13 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import com.metaclean.app.domain.SelectionFilter
 import com.metaclean.app.navigation.MetaCleanNavGraph
 import com.metaclean.app.ui.MetaCleanViewModel
 import com.metaclean.app.ui.theme.MetaCleanTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val viewModel: MetaCleanViewModel by viewModels()
 
@@ -40,7 +41,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        handleIncomingShareIntent(intent)
+        handleIncomingIntent(intent)
 
         setContent {
             val settings by viewModel.settings.collectAsState()
@@ -53,11 +54,26 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleIncomingShareIntent(intent)
+        handleIncomingIntent(intent)
     }
 
-    private fun handleIncomingShareIntent(intent: Intent?) {
+    private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
+        when (intent.action) {
+            ACTION_CLEAN_PHOTOS -> {
+                viewModel.requestShortcutFilter(SelectionFilter.PHOTOS)
+                return
+            }
+            ACTION_CLEAN_VIDEOS -> {
+                viewModel.requestShortcutFilter(SelectionFilter.VIDEOS)
+                return
+            }
+            ACTION_OPEN_BULK_VAULT -> {
+                viewModel.requestShortcutFilter(SelectionFilter.ALL)
+                return
+            }
+        }
+
         val uris = when (intent.action) {
             Intent.ACTION_SEND -> {
                 val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -80,7 +96,14 @@ class MainActivity : ComponentActivity() {
             else -> emptyList()
         }
         if (uris.isNotEmpty()) {
-            viewModel.handleSharedUris(uris)
+            // Trigger lightweight One-Tap Clean & Share sheet (with option to open full Browser)
+            viewModel.handleSharedUrisForQuickShare(uris)
         }
+    }
+
+    companion object {
+        const val ACTION_CLEAN_PHOTOS = "com.metaclean.app.ACTION_CLEAN_PHOTOS"
+        const val ACTION_CLEAN_VIDEOS = "com.metaclean.app.ACTION_CLEAN_VIDEOS"
+        const val ACTION_OPEN_BULK_VAULT = "com.metaclean.app.ACTION_OPEN_BULK_VAULT"
     }
 }

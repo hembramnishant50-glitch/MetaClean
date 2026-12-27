@@ -8,13 +8,16 @@ import com.metaclean.app.domain.CleaningMode
 import com.metaclean.app.domain.DashboardStats
 import com.metaclean.app.domain.ItemResultStatus
 import com.metaclean.app.domain.MediaType
+import com.metaclean.app.domain.MetadataCategory
 import com.metaclean.app.domain.MetadataField
+import com.metaclean.app.domain.ResumableBatchInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 class HistoryRepository(private val dao: CleaningHistoryDao) {
     private val gson = Gson()
     private val fieldListType = object : TypeToken<List<MetadataField>>() {}.type
+    private val stringSetType = object : TypeToken<Set<String>>() {}.type
 
     fun observeStats(): Flow<DashboardStats> = dao.observeAllBatches().map { batches ->
         var filesCleaned = 0
@@ -39,7 +42,7 @@ class HistoryRepository(private val dao: CleaningHistoryDao) {
     fun observeAllBatches(): Flow<List<CleaningBatchSummary>> =
         dao.observeAllBatches().map { list -> list.map { it.toSummary(emptyList()) } }
 
-    suspend fun saveBatch(summary: CleaningBatchSummary) {
+    suspend fun saveBatch(summary: CleaningBatchSummary, redactValues: Boolean = true) {
         val batchEntity = CleaningBatchEntity(
             batchId = summary.batchId,
             startedAtMs = summary.startedAtMs,
@@ -58,6 +61,8 @@ class HistoryRepository(private val dao: CleaningHistoryDao) {
             totalFieldsRemoved = summary.totalFieldsRemoved
         )
         val itemEntities = summary.items.map { item ->
+            val removedToPersist = if (redactValues) redactFields(item.removedFields) else item.removedFields
+            val remainingToPersist = if (redactValues) redactFields(item.remainingFields) else item.remainingFields
             CleaningItemEntity(
                 batchId = summary.batchId,
                 sourceUri = item.sourceUri,
@@ -69,12 +74,19 @@ class HistoryRepository(private val dao: CleaningHistoryDao) {
                 status = item.status.name,
                 originalSizeBytes = item.originalSizeBytes,
                 cleanedSizeBytes = item.cleanedSizeBytes,
-                removedFieldsJson = gson.toJson(item.removedFields),
-                remainingFieldsJson = gson.toJson(item.remainingFields),
+                removedFieldsJson = gson.toJson(removedToPersist),
+                remainingFieldsJson = gson.toJson(remainingToPersist),
                 verificationPassed = item.verificationPassed,
                 verificationMessage = item.verificationMessage,
                 errorMessage = item.errorMessage,
-                processingTimeMs = item.processingTimeMs
+                processingTimeMs = item.processingTimeMs,
+                riskScoreBefore = item.riskScoreBefore,
+                riskScoreAfter = item.riskScoreAfter,
+                trailingBytesStripped = item.trailingBytesStripped,
+                sha256Before = item.sha256Before,
+                sha256After = item.sha256After,
+                remainingReason = item.remainingReason,
+                extractedVideoUri = item.extractedVideoUri
             )
         }
         dao.insertBatch(batchEntity)
@@ -107,15 +119,76 @@ class HistoryRepository(private val dao: CleaningHistoryDao) {
                 verificationPassed = entity.verificationPassed,
                 verificationMessage = entity.verificationMessage,
                 errorMessage = entity.errorMessage,
-                processingTimeMs = entity.processingTimeMs
+                processingTimeMs = entity.processingTimeMs,
+                riskScoreBefore = entity.riskScoreBefore,
+                riskScoreAfter = entity.riskScoreAfter,
+                trailingBytesStripped = entity.trailingBytesStripped,
+                sha256Before = entity.sha256Before,
+                sha256After = entity.sha256After,
+                remainingReason = entity.remainingReason,
+                extractedVideoUri = entity.extractedVideoUri
             )
         }
         return batch.toSummary(items)
     }
 
+    // Resumable queue persistence
+    suspend fun saveJobProgress(
+        batchId: String,
+        completedUris: Set<String>,
+        totalCount: Int,
+        payloadPath: String,
+        status: String = "RUNNING"
+    ) {
+        dao.upsertJobState(
+            BatchJobStateEntity(
+                batchId = batchId,
+                status = status,
+                completedCount = completedUris.size,
+                totalCount = totalCount,
+                completedUrisJson = gson.toJson(completedUris),
+                payloadPath = payloadPath,
+                updatedAtMs = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun getLatestResumableJob(): ResumableBatchInfo? {
+        val job = dao.getLatestResumableJob() ?: return null
+        return ResumableBatchInfo(
+            batchId = job.batchId,
+            completedCount = job.completedCount,
+            totalCount = job.totalCount,
+            updatedAtMs = job.updatedAtMs
+        )
+    }
+
+    suspend fun getCompletedUris(batchId: String): Set<String> {
+        val job = dao.getJobState(batchId) ?: return emptySet()
+        return runCatching {
+            gson.fromJson<Set<String>>(job.completedUrisJson, stringSetType)
+        }.getOrNull().orEmpty()
+    }
+
+    suspend fun deleteJobState(batchId: String) {
+        dao.deleteJobState(batchId)
+    }
+
     suspend fun clearAll() {
         dao.clearAll()
+        dao.clearAllJobStates()
     }
+
+    private fun redactFields(fields: List<MetadataField>): List<MetadataField> =
+        fields.map { field ->
+            val shouldRedact = field.isSensitive ||
+                field.category in setOf(
+                    MetadataCategory.LOCATION,
+                    MetadataCategory.DEVICE,
+                    MetadataCategory.DATE_TIME
+                )
+            if (shouldRedact) field.copy(value = "[REDACTED]") else field
+        }
 
     private fun CleaningBatchEntity.toSummary(items: List<CleaningItemResult>) = CleaningBatchSummary(
         batchId = batchId,

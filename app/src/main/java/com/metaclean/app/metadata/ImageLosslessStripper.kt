@@ -223,13 +223,8 @@ object ImageLosslessStripper {
                 }
             }
             marker == 0xE2 -> {
-                if (options.preserveColorProfile && !options.deepScrubMode && payload.startsWithAscii("ICC_PROFILE\u0000")) {
-                    false
-                } else if (options.preserveColorProfile && payload.startsWithAscii("ICC_PROFILE\u0000")) {
-                    false
-                } else {
-                    true // strips MPF, HDR GainMap, FlashPix, and unknown APP2
-                }
+                // Keep ICC_PROFILE only when preserveColorProfile is enabled; strip MPF, HDR GainMap, FlashPix, and unknown APP2
+                !(options.preserveColorProfile && payload.startsWithAscii("ICC_PROFILE\u0000"))
             }
             marker == 0xEB -> options.stripAiAndC2paMetadata || options.deepScrubMode // APP11 JUMBF / C2PA
             marker == 0xED -> options.removeIptc || options.stripSocialTrackingTags || options.deepScrubMode // APP13 IPTC/Photoshop/FBMD
@@ -614,23 +609,22 @@ object ImageLosslessStripper {
         }
     }
 
-    private fun skipGifXmpData(input: BufferedInputStream) {
+    internal fun skipGifXmpData(input: BufferedInputStream) {
         val window = ArrayDeque<Int>()
         var sawXpacketEnd = false
         while (true) {
             val b = input.read()
             if (b == -1) break
             window.addLast(b)
-            if (window.size > 20) window.removeFirst()
+            if (window.size > 24) window.removeFirst()
             if (!sawXpacketEnd) {
                 val str = window.map { it.toChar() }.joinToString("")
                 if (str.contains("<?xpacket end")) sawXpacketEnd = true
-            } else if (window.size >= 3) {
+            } else if (window.size >= 4) {
+                // Adobe XMP GIF magic trailer ends with 0x03 0x02 0x01 0x00 (block terminator)
                 val last = window.toList()
                 val n = last.size
-                if ((last[n - 3] == 0x02 && last[n - 2] == 0x01 && last[n - 1] == 0x00) ||
-                    (last[n - 1] == 0x00 && last[n - 2] == 0x3E)
-                ) {
+                if (last[n - 3] == 0x02 && last[n - 2] == 0x01 && last[n - 1] == 0x00) {
                     break
                 }
             }
@@ -822,6 +816,67 @@ object ImageLosslessStripper {
 
     private fun readFully(input: java.io.InputStream, buffer: ByteArray): Boolean =
         readFullyOffset(input, buffer, 0, buffer.size)
+
+    /**
+     * Extracts an embedded Motion Photo / Live Photo MP4 trailer appended after JPEG EOI.
+     * Returns true if a valid ISOBMFF (`ftyp`) trailer was extracted to [videoOut].
+     */
+    fun extractMotionPhotoVideo(jpegFile: File, videoOut: File): Boolean {
+        return try {
+            val bytes = jpegFile.readBytes()
+            if (bytes.size < 16 || (bytes[0].toInt() and 0xFF) != 0xFF || (bytes[1].toInt() and 0xFF) != 0xD8) {
+                return false
+            }
+            // Skip JPEG header segments cleanly up to Start-Of-Scan (0xFF 0xDA) so EXIF thumbnail EOIs are ignored
+            var p = 2
+            var sosOffset = -1
+            while (p + 1 < bytes.size) {
+                if ((bytes[p].toInt() and 0xFF) != 0xFF) break
+                while (p < bytes.size && (bytes[p].toInt() and 0xFF) == 0xFF) p++
+                if (p >= bytes.size) break
+                val marker = bytes[p++].toInt() and 0xFF
+                if (marker == 0x00 || marker == 0x01 || marker in 0xD0..0xD9) {
+                    if (marker == 0xD9) return false
+                    continue
+                }
+                if (p + 1 >= bytes.size) break
+                val segLen = ((bytes[p].toInt() and 0xFF) shl 8) or (bytes[p + 1].toInt() and 0xFF)
+                if (segLen < 2) break
+                if (marker == 0xDA) {
+                    sosOffset = p + segLen
+                    break
+                }
+                p += segLen
+            }
+            if (sosOffset < 0 || sosOffset >= bytes.size) return false
+
+            var eoiPos = -1
+            for (i in sosOffset until bytes.size - 1) {
+                if ((bytes[i].toInt() and 0xFF) == 0xFF && (bytes[i + 1].toInt() and 0xFF) == 0xD9) {
+                    eoiPos = i + 2
+                    break
+                }
+            }
+            if (eoiPos < 0 || eoiPos >= bytes.size - 12) return false
+            // Search trailing bytes for an ISOBMFF 'ftyp' box signature (at offset +4 of box)
+            var ftypStart = -1
+            for (i in eoiPos until bytes.size - 8) {
+                if (bytes[i + 4] == 'f'.code.toByte() &&
+                    bytes[i + 5] == 't'.code.toByte() &&
+                    bytes[i + 6] == 'y'.code.toByte() &&
+                    bytes[i + 7] == 'p'.code.toByte()
+                ) {
+                    ftypStart = i
+                    break
+                }
+            }
+            if (ftypStart < 0 || bytes.size - ftypStart < 128) return false
+            videoOut.writeBytes(bytes.copyOfRange(ftypStart, bytes.size))
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     private fun readFullyOffset(input: java.io.InputStream, buffer: ByteArray, offset: Int, length: Int): Boolean {
         var total = 0

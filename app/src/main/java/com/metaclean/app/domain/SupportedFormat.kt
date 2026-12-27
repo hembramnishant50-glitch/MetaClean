@@ -3,6 +3,8 @@ package com.metaclean.app.domain
 enum class MediaType {
     IMAGE,
     VIDEO,
+    AUDIO,
+    DOCUMENT,
     UNSUPPORTED
 }
 
@@ -28,7 +30,7 @@ enum class SupportedFormat(
         extensions = setOf("png"),
         primaryMimeType = "image/png",
         supportsLosslessStrip = true,
-        safetyNote = "Lossless chunk stripping (eXIf, tEXt, iTXt, zTXt, tIME); preserves IDAT & APNG."
+        safetyNote = "Lossless chunk stripping (eXIf, tEXt, iTXt, zTXt, tIME, caBX); preserves IDAT & APNG."
     ),
     WEBP(
         displayName = "WebP",
@@ -43,8 +45,16 @@ enum class SupportedFormat(
         mediaType = MediaType.IMAGE,
         extensions = setOf("heic", "heif"),
         primaryMimeType = "image/heic",
-        supportsLosslessStrip = false,
-        safetyNote = "Attempts ExifInterface/container tag clearing; any residual HEIF boxes are honestly reported."
+        supportsLosslessStrip = true,
+        safetyNote = "ISOBMFF box-level EXIF/XMP/C2PA scrubbing with ExifInterface fallback; any residual boxes are honestly reported."
+    ),
+    AVIF(
+        displayName = "AVIF",
+        mediaType = MediaType.IMAGE,
+        extensions = setOf("avif"),
+        primaryMimeType = "image/avif",
+        supportsLosslessStrip = true,
+        safetyNote = "ISOBMFF box-level EXIF/XMP/C2PA scrubbing without re-encoding pixels."
     ),
     TIFF(
         displayName = "TIFF",
@@ -68,7 +78,7 @@ enum class SupportedFormat(
         extensions = setOf("mp4"),
         primaryMimeType = "video/mp4",
         supportsLosslessStrip = true,
-        safetyNote = "Lossless FFmpeg stream-copy remux removing container, stream, and chapter metadata."
+        safetyNote = "Lossless FFmpeg stream-copy remux removing container, stream, cover-art, and chapter metadata."
     ),
     MOV(
         displayName = "MOV",
@@ -84,7 +94,7 @@ enum class SupportedFormat(
         extensions = setOf("mkv"),
         primaryMimeType = "video/x-matroska",
         supportsLosslessStrip = true,
-        safetyNote = "Lossless FFmpeg Matroska remux stripping tags, attachments, and chapters."
+        safetyNote = "Lossless FFmpeg Matroska remux stripping tags, attachments, cover art, and chapters."
     ),
     AVI(
         displayName = "AVI",
@@ -117,6 +127,54 @@ enum class SupportedFormat(
         primaryMimeType = "video/x-m4v",
         supportsLosslessStrip = true,
         safetyNote = "Lossless FFmpeg stream-copy remux stripping iTunes/MP4 metadata atoms."
+    ),
+    MP3(
+        displayName = "MP3",
+        mediaType = MediaType.AUDIO,
+        extensions = setOf("mp3"),
+        primaryMimeType = "audio/mpeg",
+        supportsLosslessStrip = true,
+        safetyNote = "Lossless FFmpeg audio stream-copy stripping ID3v1/v2 tags and embedded cover art."
+    ),
+    M4A(
+        displayName = "M4A",
+        mediaType = MediaType.AUDIO,
+        extensions = setOf("m4a", "aac"),
+        primaryMimeType = "audio/mp4",
+        supportsLosslessStrip = true,
+        safetyNote = "Lossless FFmpeg audio stream-copy stripping iTunes/GPS atoms and cover art."
+    ),
+    FLAC(
+        displayName = "FLAC",
+        mediaType = MediaType.AUDIO,
+        extensions = setOf("flac"),
+        primaryMimeType = "audio/flac",
+        supportsLosslessStrip = true,
+        safetyNote = "Lossless FFmpeg FLAC stream-copy stripping Vorbis comments and album art."
+    ),
+    OGG(
+        displayName = "OGG",
+        mediaType = MediaType.AUDIO,
+        extensions = setOf("ogg", "oga", "opus"),
+        primaryMimeType = "audio/ogg",
+        supportsLosslessStrip = true,
+        safetyNote = "Lossless FFmpeg OGG/Opus stream-copy stripping Vorbis comments and cover art."
+    ),
+    WAV(
+        displayName = "WAV",
+        mediaType = MediaType.AUDIO,
+        extensions = setOf("wav"),
+        primaryMimeType = "audio/wav",
+        supportsLosslessStrip = true,
+        safetyNote = "Lossless FFmpeg WAV stream-copy stripping RIFF INFO and BWF metadata chunks."
+    ),
+    PDF(
+        displayName = "PDF",
+        mediaType = MediaType.DOCUMENT,
+        extensions = setOf("pdf"),
+        primaryMimeType = "application/pdf",
+        supportsLosslessStrip = true,
+        safetyNote = "Offline in-place PDF /Info & XMP scrubbing preserving exact xref byte offsets."
     );
 
     companion object {
@@ -133,6 +191,7 @@ enum class SupportedFormat(
                 normalized == "image/jpeg" || normalized == "image/jpg" -> JPEG
                 normalized == "image/png" -> PNG
                 normalized == "image/webp" -> WEBP
+                normalized == "image/avif" -> AVIF
                 normalized == "image/heic" || normalized == "image/heif" ||
                     normalized == "image/heic-sequence" || normalized == "image/heif-sequence" -> HEIC
                 normalized == "image/tiff" || normalized == "image/tif" -> TIFF
@@ -144,15 +203,27 @@ enum class SupportedFormat(
                 normalized == "video/webm" -> WEBM
                 normalized == "video/3gpp" || normalized == "video/3gpp2" -> THREE_GP
                 normalized == "video/x-m4v" || normalized == "video/m4v" -> M4V
+                normalized == "audio/mpeg" || normalized == "audio/mp3" -> MP3
+                normalized == "audio/mp4" || normalized == "audio/m4a" || normalized == "audio/x-m4a" || normalized == "audio/aac" -> M4A
+                normalized == "audio/flac" || normalized == "audio/x-flac" -> FLAC
+                normalized == "audio/ogg" || normalized == "audio/opus" || normalized == "audio/vorbis" -> OGG
+                normalized == "audio/wav" || normalized == "audio/x-wav" || normalized == "audio/wave" -> WAV
+                normalized == "application/pdf" -> PDF
                 else -> null
             }
         }
 
         /** Detect format primarily from file header magic bytes, falling back to extension/MIME. */
         fun detectFromHeader(header: ByteArray, fileName: String, mimeType: String?): SupportedFormat? {
+            // PDF
+            if (header.size >= 5 && header.asciiEquals(0, "%PDF-")) {
+                return PDF
+            }
+            // JPEG
             if (header.size >= 3 && header[0] == 0xFF.toByte() && header[1] == 0xD8.toByte() && header[2] == 0xFF.toByte()) {
                 return JPEG
             }
+            // PNG
             if (header.size >= 8 &&
                 header[0] == 0x89.toByte() && header[1] == 0x50.toByte() && header[2] == 0x4E.toByte() &&
                 header[3] == 0x47.toByte() && header[4] == 0x0D.toByte() && header[5] == 0x0A.toByte() &&
@@ -160,16 +231,23 @@ enum class SupportedFormat(
             ) {
                 return PNG
             }
-            if (header.size >= 12 &&
-                header.asciiEquals(0, "RIFF") && header.asciiEquals(8, "WEBP")
-            ) {
+            // WebP
+            if (header.size >= 12 && header.asciiEquals(0, "RIFF") && header.asciiEquals(8, "WEBP")) {
                 return WEBP
             }
-            if (header.size >= 6 &&
-                (header.asciiEquals(0, "GIF87a") || header.asciiEquals(0, "GIF89a"))
-            ) {
+            // AVI
+            if (header.size >= 12 && header.asciiEquals(0, "RIFF") && header.asciiEquals(8, "AVI ")) {
+                return AVI
+            }
+            // WAV
+            if (header.size >= 12 && header.asciiEquals(0, "RIFF") && header.asciiEquals(8, "WAVE")) {
+                return WAV
+            }
+            // GIF
+            if (header.size >= 6 && (header.asciiEquals(0, "GIF87a") || header.asciiEquals(0, "GIF89a"))) {
                 return GIF
             }
+            // TIFF
             if (header.size >= 4 && (
                     (header[0] == 'I'.code.toByte() && header[1] == 'I'.code.toByte() && header[2] == 0x2A.toByte() && header[3] == 0x00.toByte()) ||
                         (header[0] == 'M'.code.toByte() && header[1] == 'M'.code.toByte() && header[2] == 0x00.toByte() && header[3] == 0x2A.toByte())
@@ -177,9 +255,27 @@ enum class SupportedFormat(
             ) {
                 return TIFF
             }
-            if (header.size >= 12 && header.asciiEquals(0, "RIFF") && header.asciiEquals(8, "AVI ")) {
-                return AVI
+            // FLAC
+            if (header.size >= 4 && header.asciiEquals(0, "fLaC")) {
+                return FLAC
             }
+            // OGG / Opus
+            if (header.size >= 4 && header.asciiEquals(0, "OggS")) {
+                return OGG
+            }
+            // MP3 (ID3 tag or MPEG frame sync)
+            if (header.size >= 3 && header.asciiEquals(0, "ID3")) {
+                return MP3
+            }
+            if (header.size >= 2 &&
+                (header[0].toInt() and 0xFF) == 0xFF &&
+                ((header[1].toInt() and 0xE0) == 0xE0) &&
+                ((header[1].toInt() and 0x06) != 0x00)
+            ) {
+                val ext = fromExtension(fileName)
+                if (ext == MP3 || ext == M4A || mimeType?.startsWith("audio/") == true) return MP3
+            }
+            // MKV / WebM
             if (header.size >= 4 &&
                 header[0] == 0x1A.toByte() && header[1] == 0x45.toByte() &&
                 header[2] == 0xDF.toByte() && header[3] == 0xA3.toByte()
@@ -189,16 +285,19 @@ enum class SupportedFormat(
                 val text = String(header.copyOfRange(0, minOf(header.size, 64)), Charsets.ISO_8859_1).lowercase()
                 return if (text.contains("webm")) WEBM else MKV
             }
+            // ISOBMFF (AVIF, HEIC, MOV, 3GP, M4A, M4V, MP4)
             if (header.size >= 12 && header.asciiEquals(4, "ftyp")) {
                 val brand = String(header.copyOfRange(8, 12), Charsets.ISO_8859_1).lowercase()
                 return when {
+                    brand in setOf("avif", "avis", "avio") -> AVIF
                     brand in setOf("heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "msf1") -> HEIC
                     brand == "qt  " -> MOV
                     brand.startsWith("3g") -> THREE_GP
+                    brand in setOf("m4a ", "m4b ", "m4p ") -> M4A
                     brand in setOf("m4v ", "m4vh", "m4vp") -> M4V
                     else -> {
                         val ext = fromExtension(fileName)
-                        if (ext == MOV || ext == M4V || ext == THREE_GP || ext == HEIC) ext else MP4
+                        if (ext == MOV || ext == M4V || ext == M4A || ext == THREE_GP || ext == HEIC || ext == AVIF) ext else MP4
                     }
                 }
             }

@@ -29,4 +29,20 @@ interface CleaningHistoryDao {
 
     @Query("DELETE FROM cleaning_batches")
     suspend fun clearAll()
+
+    // Resumable batch queue state
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertJobState(state: BatchJobStateEntity)
+
+    @Query("SELECT * FROM batch_jobs WHERE status != 'COMPLETED' ORDER BY updatedAtMs DESC LIMIT 1")
+    suspend fun getLatestResumableJob(): BatchJobStateEntity?
+
+    @Query("SELECT * FROM batch_jobs WHERE batchId = :batchId LIMIT 1")
+    suspend fun getJobState(batchId: String): BatchJobStateEntity?
+
+    @Query("DELETE FROM batch_jobs WHERE batchId = :batchId")
+    suspend fun deleteJobState(batchId: String)
+
+    @Query("DELETE FROM batch_jobs")
+    suspend fun clearAllJobStates()
 }

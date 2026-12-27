@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="clean_photos"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_clean_photos_short"
+        android:shortcutLongLabel="@string/shortcut_clean_photos_long">
+        <intent
+            android:action="com.metaclean.app.ACTION_CLEAN_PHOTOS"
+            android:targetPackage="com.metaclean.app"
+            android:targetClass="com.metaclean.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="clean_videos"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_clean_videos_short"
+        android:shortcutLongLabel="@string/shortcut_clean_videos_long">
+        <intent
+            android:action="com.metaclean.app.ACTION_CLEAN_VIDEOS"
+            android:targetPackage="com.metaclean.app"
+            android:targetClass="com.metaclean.app.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="bulk_vault"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_bulk_vault_short"
+        android:shortcutLongLabel="@string/shortcut_bulk_vault_long">
+        <intent
+            android:action="com.metaclean.app.ACTION_OPEN_BULK_VAULT"
+            android:targetPackage="com.metaclean.app"
+            android:targetClass="com.metaclean.app.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -34,7 +34,8 @@ object DeepTrailerScanner {
                 SupportedFormat.PNG -> scanPng(file)
                 SupportedFormat.WEBP -> scanWebp(file)
                 SupportedFormat.GIF -> scanGif(file)
-                SupportedFormat.MP4, SupportedFormat.MOV, SupportedFormat.M4V, SupportedFormat.THREE_GP ->
+                SupportedFormat.MP4, SupportedFormat.MOV, SupportedFormat.M4V, SupportedFormat.THREE_GP,
+                SupportedFormat.HEIC, SupportedFormat.AVIF, SupportedFormat.M4A ->
                     scanIsoBmff(file)
                 else -> DeepScanResult()
             }
@@ -98,7 +99,6 @@ object DeepTrailerScanner {
             if (inScan) {
                 // Scan forward through entropy-coded data to locate the real EOI (0xFF 0xD9)
                 var prev = input.read()
-                var pos = 0L
                 var eoiFound = false
                 val buf = ByteArray(32 * 1024)
                 var sawEndInScan = false
@@ -121,7 +121,6 @@ object DeepTrailerScanner {
                             break
                         }
                         prev = cur
-                        pos++
                     }
                 }
                 if (!eoiFound) trailingBytes = 0L
@@ -264,23 +263,84 @@ object DeepTrailerScanner {
     }
 
     private fun scanGif(file: File): DeepScanResult {
-        // Lightweight check: verify last non-zero byte isn't followed by large appended payload
-        var lastTrailerCount = 0L
-        val bytes = if (file.length() <= 20 * 1024 * 1024) file.readBytes() else return DeepScanResult()
-        val trailerIdx = bytes.lastIndexOf(0x3B.toByte())
-        if (trailerIdx in 1 until bytes.lastIndex) {
-            lastTrailerCount = (bytes.lastIndex - trailerIdx).toLong()
+        var trailingBytes = 0L
+        BufferedInputStream(FileInputStream(file), 64 * 1024).use { input ->
+            val header = ByteArray(13)
+            if (!readFully(input, header)) return DeepScanResult()
+            val sig = String(header, 0, 6, Charsets.US_ASCII)
+            if (sig != "GIF87a" && sig != "GIF89a") return DeepScanResult()
+
+            val packed = header[10].toInt() and 0xFF
+            if ((packed and 0x80) != 0) {
+                val gctSize = 3 * (1 shl ((packed and 0x07) + 1))
+                skipQuietly(input, gctSize.toLong())
+            }
+
+            while (true) {
+                val introducer = input.read()
+                if (introducer == -1) break
+                when (introducer) {
+                    0x3B -> {
+                        val buf = ByteArray(16 * 1024)
+                        while (true) {
+                            val r = input.read(buf)
+                            if (r == -1) break
+                            trailingBytes += r
+                        }
+                        break
+                    }
+                    0x2C -> {
+                        val desc = ByteArray(9)
+                        if (!readFully(input, desc)) break
+                        val localPacked = desc[8].toInt() and 0xFF
+                        if ((localPacked and 0x80) != 0) {
+                            val lctSize = 3 * (1 shl ((localPacked and 0x07) + 1))
+                            skipQuietly(input, lctSize.toLong())
+                        }
+                        if (input.read() == -1) break // LZW min code size
+                        if (!skipGifSubBlocks(input)) break
+                    }
+                    0x21 -> {
+                        val label = input.read()
+                        if (label == -1) break
+                        if (label == 0xFF) {
+                            val blockSize = input.read()
+                            if (blockSize == -1) break
+                            val appIdBytes = ByteArray(blockSize)
+                            if (!readFully(input, appIdBytes)) break
+                            val appId = String(appIdBytes, Charsets.ISO_8859_1)
+                            if (appId.startsWith("XMP Data")) {
+                                ImageLosslessStripper.skipGifXmpData(input)
+                            } else if (!skipGifSubBlocks(input)) {
+                                break
+                            }
+                        } else {
+                            if (!skipGifSubBlocks(input)) break
+                        }
+                    }
+                    else -> break
+                }
+            }
         }
-        return if (lastTrailerCount > 4L) {
+        return if (trailingBytes > 4L) {
             DeepScanResult(
                 fields = listOf(
-                    MetadataField("Deep Scan", "Hidden GIF Trailer", "$lastTrailerCount byte(s) after GIF trailer", MetadataCategory.OTHER, isSensitive = true)
+                    MetadataField("Deep Scan", "Hidden GIF Trailer", "$trailingBytes byte(s) after GIF trailer", MetadataCategory.OTHER, isSensitive = true)
                 ),
                 hasHiddenTrailer = true,
-                trailingBytesCount = lastTrailerCount
+                trailingBytesCount = trailingBytes
             )
         } else {
             DeepScanResult()
+        }
+    }
+
+    private fun skipGifSubBlocks(input: BufferedInputStream): Boolean {
+        while (true) {
+            val size = input.read()
+            if (size == -1) return false
+            if (size == 0) return true
+            skipQuietly(input, size.toLong())
         }
     }
 

@@ -54,7 +54,7 @@ class MetaCleanEngineTest {
         assertEquals(SupportedFormat.WEBM, SupportedFormat.detectFromHeader(byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte()), "clip.webm", null))
         assertEquals(SupportedFormat.THREE_GP, SupportedFormat.detectFromHeader("\u0000\u0000\u0000\u0014ftyp3gp4".toByteArray(Charsets.ISO_8859_1), "old.3gp", null))
         assertEquals(SupportedFormat.M4V, SupportedFormat.detectFromHeader("\u0000\u0000\u0000\u0014ftypM4V ".toByteArray(Charsets.ISO_8859_1), "home.m4v", null))
-        assertNull(SupportedFormat.detectFromHeader("HELLO WORLD".toByteArray(), "notes.pdf", "application/pdf"))
+        assertNull(SupportedFormat.detectFromHeader("HELLO WORLD".toByteArray(), "notes.txt", "text/plain"))
     }
 
     // -------------------------------------------------------------------------
@@ -537,6 +537,419 @@ class MetaCleanEngineTest {
         assertTrue(args.contains("com.android.model="))
         assertTrue(args.contains("aigc_info="))
         assertTrue(args.contains("-dn"))
+    }
+
+    @Test
+    fun gifStreamingScannerDetectsTrailerContainingSemicolonByte() {
+        // Hidden payload contains 0x3B (';') which previously broke lastIndexOf(0x3B) scanning
+        val hiddenPayload = byteArrayOf(
+            'S'.code.toByte(), 'E'.code.toByte(), 'C'.code.toByte(), 'R'.code.toByte(),
+            0x3B, 'E'.code.toByte(), 'T'.code.toByte(), 0x3B, 0x3B, 'X'.code.toByte()
+        )
+        val gif = ByteArrayOutputStream().apply {
+            write("GIF89a".toByteArray(Charsets.US_ASCII))
+            write(byteArrayOf(1, 0, 1, 0, 0, 0, 0))
+            // Comment extension (must be skipped accurately before real trailer)
+            write(byteArrayOf(0x21, 0xFE.toByte(), 3))
+            write("abc".toByteArray(Charsets.ISO_8859_1))
+            write(0)
+            // Real GIF trailer byte
+            write(0x3B)
+            // Appended trailer containing 0x3B bytes
+            write(hiddenPayload)
+        }.toByteArray()
+
+        val input = tempFolder.newFile("trailer_semicolon.gif").apply { writeBytes(gif) }
+        val preScan = DeepTrailerScanner.scan(input, SupportedFormat.GIF)
+        assertTrue(preScan.hasHiddenTrailer)
+        assertEquals(hiddenPayload.size.toLong(), preScan.trailingBytesCount)
+
+        val output = File(tempFolder.root, "trailer_semicolon_clean.gif")
+        val res = ImageLosslessStripper.strip(input, output, SupportedFormat.GIF, CleaningOptions())
+        assertTrue(res.success)
+        assertEquals(hiddenPayload.size.toLong(), res.trailingBytesStripped)
+
+        val postScan = DeepTrailerScanner.scan(output, SupportedFormat.GIF)
+        assertFalse(postScan.hasHiddenTrailer)
+        assertEquals(0L, postScan.trailingBytesCount)
+    }
+
+    @Test
+    fun jpegIccProfileFollowsPreserveColorProfileFlag() {
+        val iccPayload = "ICC_PROFILE\u0000\u0001\u0001dummyicc".toByteArray(Charsets.ISO_8859_1)
+        val jpeg = ByteArrayOutputStream().apply {
+            write(0xFF); write(0xD8)
+            writeJpegSegment(this, 0xE2, iccPayload)
+            writeJpegSegment(this, 0xDA, byteArrayOf(0x01, 0x01, 0x00, 0x00, 0x3F, 0x00))
+            write(byteArrayOf(0x11, 0x22, 0xFF.toByte(), 0xD9.toByte()))
+        }.toByteArray()
+        val input = tempFolder.newFile("icc.jpg").apply { writeBytes(jpeg) }
+
+        val outKeep = File(tempFolder.root, "icc_keep.jpg")
+        val keepRes = ImageLosslessStripper.strip(
+            input,
+            outKeep,
+            SupportedFormat.JPEG,
+            CleaningOptions(preserveColorProfile = true, deepScrubMode = true)
+        )
+        assertTrue(keepRes.success)
+        assertTrue(String(outKeep.readBytes(), Charsets.ISO_8859_1).contains("ICC_PROFILE"))
+
+        val outStrip = File(tempFolder.root, "icc_strip.jpg")
+        val stripRes = ImageLosslessStripper.strip(
+            input,
+            outStrip,
+            SupportedFormat.JPEG,
+            CleaningOptions(preserveColorProfile = false, deepScrubMode = false)
+        )
+        assertTrue(stripRes.success)
+        assertFalse(String(outStrip.readBytes(), Charsets.ISO_8859_1).contains("ICC_PROFILE"))
+    }
+
+    @Test
+    fun historyRepositoryPersistsRiskScoresAndTrailerBytes() = kotlinx.coroutines.test.runTest {
+        val savedBatches = mutableListOf<com.metaclean.app.data.CleaningBatchEntity>()
+        val savedItems = mutableListOf<com.metaclean.app.data.CleaningItemEntity>()
+        val fakeDao = object : com.metaclean.app.data.CleaningHistoryDao {
+            override suspend fun insertBatch(batch: com.metaclean.app.data.CleaningBatchEntity) {
+                savedBatches.add(batch)
+            }
+            override suspend fun insertItems(items: List<com.metaclean.app.data.CleaningItemEntity>) {
+                savedItems.addAll(items)
+            }
+            override fun observeAllBatches() = kotlinx.coroutines.flow.flowOf(savedBatches.toList())
+            override fun observeRecentBatches(limit: Int) = kotlinx.coroutines.flow.flowOf(savedBatches.take(limit))
+            override suspend fun getBatch(batchId: String) = savedBatches.firstOrNull { it.batchId == batchId }
+            override suspend fun getItemsForBatch(batchId: String) = savedItems.filter { it.batchId == batchId }
+            override suspend fun clearAll() {
+                savedBatches.clear()
+                savedItems.clear()
+            }
+            override suspend fun upsertJobState(state: com.metaclean.app.data.BatchJobStateEntity) {}
+            override suspend fun getLatestResumableJob(): com.metaclean.app.data.BatchJobStateEntity? = null
+            override suspend fun getJobState(batchId: String): com.metaclean.app.data.BatchJobStateEntity? = null
+            override suspend fun deleteJobState(batchId: String) {}
+            override suspend fun clearAllJobStates() {}
+        }
+        val repo = com.metaclean.app.data.HistoryRepository(fakeDao)
+        val summary = CleaningBatchSummary(
+            batchId = "batch-risk-1",
+            startedAtMs = 100L,
+            finishedAtMs = 200L,
+            mode = CleaningMode.SAFE_COPY,
+            destinationTreeUri = "content://dest",
+            destinationLabel = "Clean",
+            totalCount = 1,
+            successCount = 1,
+            partialCount = 0,
+            skippedCount = 0,
+            failedCount = 0,
+            cancelled = false,
+            originalTotalBytes = 5000L,
+            cleanedTotalBytes = 4000L,
+            totalFieldsRemoved = 3,
+            items = listOf(
+                CleaningItemResult(
+                    sourceUri = "content://src/1",
+                    outputUri = "content://dest/1",
+                    fileName = "motion.jpg",
+                    outputFileName = "motion_clean.jpg",
+                    mediaType = MediaType.IMAGE,
+                    formatName = "JPG",
+                    status = ItemResultStatus.SUCCESS,
+                    originalSizeBytes = 5000L,
+                    cleanedSizeBytes = 4000L,
+                    removedFields = emptyList(),
+                    remainingFields = emptyList(),
+                    verificationPassed = true,
+                    verificationMessage = "OK",
+                    riskScoreBefore = 85,
+                    riskScoreAfter = 0,
+                    trailingBytesStripped = 1024L
+                )
+            )
+        )
+        repo.saveBatch(summary)
+        val loaded = repo.loadBatchWithItems("batch-risk-1")
+        assertNotNull(loaded)
+        val item = loaded!!.items.single()
+        assertEquals(85, item.riskScoreBefore)
+        assertEquals(0, item.riskScoreAfter)
+        assertEquals(1024L, item.trailingBytesStripped)
+    }
+
+    // -------------------------------------------------------------------------
+    // v3.0 Feature Regression Tests
+    // -------------------------------------------------------------------------
+    @Test
+    fun detectNewAudioPdfAndAvifFormatsByMagicBytes() {
+        assertEquals(SupportedFormat.PDF, SupportedFormat.detectFromHeader("%PDF-1.7\n".toByteArray(Charsets.US_ASCII), "doc.bin", null))
+        assertEquals(SupportedFormat.AVIF, SupportedFormat.detectFromHeader("\u0000\u0000\u0000\u0018ftypavif".toByteArray(Charsets.ISO_8859_1), "pic.bin", null))
+        assertEquals(SupportedFormat.MP3, SupportedFormat.detectFromHeader("ID3\u0003\u0000".toByteArray(Charsets.ISO_8859_1), "song.bin", null))
+        assertEquals(SupportedFormat.FLAC, SupportedFormat.detectFromHeader("fLaC\u0000\u0000".toByteArray(Charsets.ISO_8859_1), "lossless.bin", null))
+        assertEquals(SupportedFormat.OGG, SupportedFormat.detectFromHeader("OggS\u0000\u0002".toByteArray(Charsets.ISO_8859_1), "voice.bin", null))
+        assertEquals(SupportedFormat.WAV, SupportedFormat.detectFromHeader("RIFF\u0000\u0000\u0000\u0000WAVE".toByteArray(Charsets.ISO_8859_1), "rec.bin", null))
+        assertEquals(SupportedFormat.M4A, SupportedFormat.detectFromHeader("\u0000\u0000\u0000\u0018ftypM4A ".toByteArray(Charsets.ISO_8859_1), "memo.bin", null))
+    }
+
+    @Test
+    fun pdfCleanerScrubsInfoAndXmpPreservingByteLength() {
+        val rawPdf = """
+            %PDF-1.4
+            1 0 obj
+            << /Author (Jane Secret) /Creator (Photoshop Pro) /Producer (SecretPDF) /CreationDate (D:20261227120000) >>
+            endobj
+            2 0 obj
+            << /Metadata 3 0 R >>
+            endobj
+            <x:xmpmeta xmlns:x="adobe:ns:meta/">Secret XMP Tracking</x:xmpmeta>
+            %%EOF
+        """.trimIndent()
+        val input = tempFolder.newFile("in.pdf").apply { writeBytes(rawPdf.toByteArray(Charsets.ISO_8859_1)) }
+        val (preFields, _) = com.metaclean.app.metadata.PdfMetadataCleaner.inspect(input)
+        assertTrue(preFields.any { it.tag == "Author" })
+        assertTrue(preFields.any { it.tag == "XMP Packet" })
+
+        val output = File(tempFolder.root, "out.pdf")
+        val res = com.metaclean.app.metadata.PdfMetadataCleaner.clean(input, output)
+        assertTrue(res.success)
+        assertEquals(input.length(), output.length())
+        val outStr = String(output.readBytes(), Charsets.ISO_8859_1)
+        assertFalse(outStr.contains("Jane Secret"))
+        assertFalse(outStr.contains("Photoshop Pro"))
+        assertFalse(outStr.contains("Secret XMP Tracking"))
+        val (postFields, _) = com.metaclean.app.metadata.PdfMetadataCleaner.inspect(output)
+        assertTrue(postFields.isEmpty())
+    }
+
+    @Test
+    fun isoBmffCleanerZeroesExifItemPayloadWithoutChangingSize() {
+        val exifPayload = "EXIF_GPS_LAT_LON_SECRET_PAYLOAD_123456".toByteArray(Charsets.ISO_8859_1)
+        // Build minimal HEIC-like ISOBMFF with ftyp + meta(iinf/infe + iloc) + mdat
+        val infe = ByteArrayOutputStream().apply {
+            write(byteArrayOf(0, 0, 0, 24)) // size 24
+            write("infe".toByteArray(Charsets.US_ASCII))
+            write(byteArrayOf(2, 0, 0, 0)) // version 2, flags 0
+            write(byteArrayOf(0, 1)) // item_id = 1
+            write(byteArrayOf(0, 0)) // protection_index = 0
+            write("Exif".toByteArray(Charsets.US_ASCII))
+            write(byteArrayOf(0, 0, 0, 0)) // padding
+        }.toByteArray()
+        val iinf = ByteArrayOutputStream().apply {
+            val sz = 14 + infe.size
+            write(ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(sz).array())
+            write("iinf".toByteArray(Charsets.US_ASCII))
+            write(byteArrayOf(0, 0, 0, 0)) // v0, flags 0
+            write(byteArrayOf(0, 1)) // entry_count = 1
+            write(infe)
+        }.toByteArray()
+        // ftyp(20) + meta(12 + iinf.size + iloc(30)) + mdat_hdr(8)
+        val ilocSize = 30
+        val metaSize = 12 + iinf.size + ilocSize
+        val exifFileOffset = 20 + metaSize + 8
+        val iloc = ByteArrayOutputStream().apply {
+            write(ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(ilocSize).array())
+            write("iloc".toByteArray(Charsets.US_ASCII))
+            write(byteArrayOf(0, 0, 0, 0)) // v0
+            write(byteArrayOf(0x44, 0x00)) // offset_size=4, length_size=4, base_offset_size=0
+            write(byteArrayOf(0, 1)) // item_count = 1
+            write(byteArrayOf(0, 1)) // item_id = 1
+            write(byteArrayOf(0, 0)) // data_ref_idx
+            write(byteArrayOf(0, 1)) // extent_count = 1
+            write(ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(exifFileOffset).array())
+            write(ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(exifPayload.size).array())
+        }.toByteArray()
+        val meta = ByteArrayOutputStream().apply {
+            write(ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(metaSize).array())
+            write("meta".toByteArray(Charsets.US_ASCII))
+            write(byteArrayOf(0, 0, 0, 0))
+            write(iinf)
+            write(iloc)
+        }.toByteArray()
+        val ftyp = ByteArrayOutputStream().apply {
+            write(ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(20).array())
+            write("ftyp".toByteArray(Charsets.US_ASCII))
+            write("heic".toByteArray(Charsets.US_ASCII))
+            write(ByteArray(8))
+        }.toByteArray()
+        val mdat = ByteArrayOutputStream().apply {
+            write(ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(8 + exifPayload.size).array())
+            write("mdat".toByteArray(Charsets.US_ASCII))
+            write(exifPayload)
+        }.toByteArray()
+
+        val input = tempFolder.newFile("sample.heic").apply {
+            writeBytes(ftyp + meta + mdat)
+        }
+        val output = File(tempFolder.root, "sample_clean.heic")
+        val res = com.metaclean.app.metadata.IsoBmffMetadataCleaner.clean(input, output, CleaningOptions())
+        assertTrue(res.success)
+        assertEquals(input.length(), output.length())
+        assertEquals(1, res.removedSegments)
+        assertFalse(String(output.readBytes(), Charsets.ISO_8859_1).contains("EXIF_GPS_LAT_LON_SECRET"))
+    }
+
+    @Test
+    fun audioAndVideoCoverArtArgsAreConfiguredCorrectly() {
+        val audioArgs = com.metaclean.app.metadata.AudioMetadataCleaner.buildRemuxArgs(
+            File("/tmp/in.mp3"),
+            File("/tmp/out.mp3"),
+            SupportedFormat.MP3
+        ).toList()
+        assertTrue(audioArgs.contains("-vn"))
+        assertTrue(audioArgs.contains("-id3v2_version"))
+        assertTrue(audioArgs.contains("0"))
+        assertTrue(audioArgs.contains("-write_id3v1"))
+
+        val videoArgs = VideoMetadataCleaner.buildRemuxArgs(
+            File("/tmp/in.mp4"),
+            File("/tmp/out.mp4"),
+            SupportedFormat.MP4,
+            includeSubtitles = true,
+            useEmptyHandlerName = true,
+            stripCoverArt = true
+        ).toList()
+        assertTrue(videoArgs.contains("-0:v:m:attached_pic?"))
+    }
+
+    @Test
+    fun randomHexGpsPrecisionSha256AndReportFormats() {
+        val r1 = FormatUtils.buildRandomHexFileName("IMG_2026.jpg")
+        val r2 = FormatUtils.buildRandomHexFileName("IMG_2026.jpg")
+        assertTrue(r1.endsWith(".jpg"))
+        assertTrue(r1 != r2)
+
+        val precision = FormatUtils.estimateGpsPrecision("12.971598, 77.594566")
+        assertNotNull(precision)
+        assertEquals(6, precision!!.decimalPlaces)
+        assertEquals("±0.1 m", precision.estimatedRadiusLabel)
+
+        val hashFile = tempFolder.newFile("hash.bin").apply { writeBytes("metaclean".toByteArray()) }
+        val hash = FormatUtils.sha256(hashFile)
+        assertNotNull(hash)
+        assertEquals(64, hash!!.length)
+
+        val summary = CleaningBatchSummary(
+            batchId = "abc-123",
+            startedAtMs = 1L,
+            finishedAtMs = 2L,
+            mode = CleaningMode.SAFE_COPY,
+            destinationTreeUri = null,
+            destinationLabel = "Test",
+            totalCount = 1,
+            successCount = 1,
+            partialCount = 0,
+            skippedCount = 0,
+            failedCount = 0,
+            cancelled = false,
+            originalTotalBytes = 100L,
+            cleanedTotalBytes = 80L,
+            totalFieldsRemoved = 2,
+            items = listOf(
+                CleaningItemResult(
+                    sourceUri = "content://s/1",
+                    outputUri = "content://d/1",
+                    fileName = "a,b.jpg",
+                    outputFileName = "a_clean.jpg",
+                    mediaType = MediaType.IMAGE,
+                    formatName = "JPG",
+                    status = ItemResultStatus.SUCCESS,
+                    originalSizeBytes = 100L,
+                    cleanedSizeBytes = 80L,
+                    removedFields = emptyList(),
+                    remainingFields = emptyList(),
+                    verificationPassed = true,
+                    verificationMessage = "OK",
+                    sha256Before = hash,
+                    sha256After = hash
+                )
+            )
+        )
+        val json = ReportFormatter.format(summary, com.metaclean.app.domain.ExportFormat.JSON)
+        assertTrue(json.contains("\"batchId\": \"abc-123\""))
+        val csv = ReportFormatter.format(summary, com.metaclean.app.domain.ExportFormat.CSV)
+        assertTrue(csv.contains("\"a,b.jpg\""))
+    }
+
+    @Test
+    fun motionPhotoExtractorIgnoresEmbeddedThumbnailEoi() {
+        val fakeMp4 = ByteArray(160) { 0 }.apply {
+            this[4] = 'f'.code.toByte(); this[5] = 't'.code.toByte()
+            this[6] = 'y'.code.toByte(); this[7] = 'p'.code.toByte()
+            this[8] = 'm'.code.toByte(); this[9] = 'p'.code.toByte()
+            this[10] = '4'.code.toByte(); this[11] = '2'.code.toByte()
+        }
+        val jpeg = ByteArrayOutputStream().apply {
+            write(0xFF); write(0xD8)
+            // EXIF segment containing a fake thumbnail EOI (0xFF 0xD9) before SOS
+            writeJpegSegment(this, 0xE1, byteArrayOf('E'.code.toByte(), 'x'.code.toByte(), 'i'.code.toByte(), 'f'.code.toByte(), 0, 0, 0xFF.toByte(), 0xD9.toByte()))
+            writeJpegSegment(this, 0xDA, byteArrayOf(0x01, 0x01, 0x00, 0x00, 0x3F, 0x00))
+            write(byteArrayOf(0x11, 0x22, 0x33, 0xFF.toByte(), 0xD9.toByte()))
+            write(fakeMp4)
+        }.toByteArray()
+
+        val jpegFile = tempFolder.newFile("mp.jpg").apply { writeBytes(jpeg) }
+        val vidOut = File(tempFolder.root, "extracted.mp4")
+        assertTrue(ImageLosslessStripper.extractMotionPhotoVideo(jpegFile, vidOut))
+        assertEquals(fakeMp4.size.toLong(), vidOut.length())
+    }
+
+    @Test
+    fun historyRepositoryRedactsSensitiveValuesWhenEnabled() = kotlinx.coroutines.test.runTest {
+        val savedItems = mutableListOf<com.metaclean.app.data.CleaningItemEntity>()
+        val fakeDao = object : com.metaclean.app.data.CleaningHistoryDao {
+            override suspend fun insertBatch(batch: com.metaclean.app.data.CleaningBatchEntity) {}
+            override suspend fun insertItems(items: List<com.metaclean.app.data.CleaningItemEntity>) { savedItems.addAll(items) }
+            override fun observeAllBatches() = kotlinx.coroutines.flow.flowOf(emptyList<com.metaclean.app.data.CleaningBatchEntity>())
+            override fun observeRecentBatches(limit: Int) = kotlinx.coroutines.flow.flowOf(emptyList<com.metaclean.app.data.CleaningBatchEntity>())
+            override suspend fun getBatch(batchId: String): com.metaclean.app.data.CleaningBatchEntity? = null
+            override suspend fun getItemsForBatch(batchId: String) = savedItems
+            override suspend fun clearAll() {}
+            override suspend fun upsertJobState(state: com.metaclean.app.data.BatchJobStateEntity) {}
+            override suspend fun getLatestResumableJob(): com.metaclean.app.data.BatchJobStateEntity? = null
+            override suspend fun getJobState(batchId: String): com.metaclean.app.data.BatchJobStateEntity? = null
+            override suspend fun deleteJobState(batchId: String) {}
+            override suspend fun clearAllJobStates() {}
+        }
+        val repo = com.metaclean.app.data.HistoryRepository(fakeDao)
+        val summary = CleaningBatchSummary(
+            batchId = "redact-1",
+            startedAtMs = 1L,
+            finishedAtMs = 2L,
+            mode = CleaningMode.SAFE_COPY,
+            destinationTreeUri = null,
+            destinationLabel = "Test",
+            totalCount = 1,
+            successCount = 1,
+            partialCount = 0,
+            skippedCount = 0,
+            failedCount = 0,
+            cancelled = false,
+            originalTotalBytes = 10L,
+            cleanedTotalBytes = 8L,
+            totalFieldsRemoved = 1,
+            items = listOf(
+                CleaningItemResult(
+                    sourceUri = "content://s/1",
+                    outputUri = "content://d/1",
+                    fileName = "home.jpg",
+                    outputFileName = "home_clean.jpg",
+                    mediaType = MediaType.IMAGE,
+                    formatName = "JPG",
+                    status = ItemResultStatus.SUCCESS,
+                    originalSizeBytes = 10L,
+                    cleanedSizeBytes = 8L,
+                    removedFields = listOf(MetadataClassifier.classify("GPS", "Coordinates", "12.9716, 77.5946")),
+                    remainingFields = emptyList(),
+                    verificationPassed = true,
+                    verificationMessage = "OK"
+                )
+            )
+        )
+        repo.saveBatch(summary, redactValues = true)
+        val storedJson = savedItems.single().removedFieldsJson
+        assertFalse(storedJson.contains("12.9716"))
+        assertTrue(storedJson.contains("[REDACTED]"))
     }
 
     // -------------------------------------------------------------------------

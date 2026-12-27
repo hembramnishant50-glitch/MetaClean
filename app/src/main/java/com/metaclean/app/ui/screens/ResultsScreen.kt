@@ -14,15 +14,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
@@ -31,17 +32,16 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,19 +50,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.metaclean.app.domain.CleaningBatchSummary
 import com.metaclean.app.domain.CleaningItemResult
+import com.metaclean.app.domain.ExportFormat
 import com.metaclean.app.domain.ItemResultStatus
 import com.metaclean.app.ui.components.StatusBadge
-import com.metaclean.app.ui.theme.VaultColors
+import com.metaclean.app.ui.components.VaultAccentIconBox
+import com.metaclean.app.ui.components.VaultHeroCard
+import com.metaclean.app.ui.components.VaultTopBar
+import com.metaclean.app.ui.theme.VaultTheme
 import com.metaclean.app.utils.FormatUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ResultsScreen(
     summary: CleaningBatchSummary?,
@@ -70,32 +74,59 @@ fun ResultsScreen(
     onCleanAnother: () -> Unit,
     onOpenFolder: () -> Unit,
     onShareCleaned: () -> Unit,
-    onExportReport: () -> Unit
+    onExportReport: (ExportFormat) -> Unit
 ) {
+    val p = VaultTheme.palette
     var statusFilter by remember { mutableStateOf<ItemResultStatus?>(null) }
+    var showExportMenu by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = p.bgCanvas,
         topBar = {
-            TopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = onBackHome) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Home")
-                    }
-                },
-                title = { Text("Verification Report", style = MaterialTheme.typography.titleMedium) },
-                actions = {
-                    if (summary != null) {
-                        IconButton(onClick = onExportReport) {
-                            Icon(Icons.Outlined.Description, contentDescription = "Export Report")
+            VaultTopBar(
+                title = "Verification Report",
+                onBack = onBackHome,
+                showDivider = true
+            ) {
+                if (summary != null) {
+                    Box {
+                        IconButton(onClick = { showExportMenu = true }) {
+                            Icon(
+                                Icons.Outlined.Description,
+                                contentDescription = "Export Report",
+                                tint = p.textSecondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showExportMenu,
+                            onDismissRequest = { showExportMenu = false },
+                            containerColor = p.sheetBg
+                        ) {
+                            ExportFormat.entries.forEach { fmt ->
+                                DropdownMenuItem(
+                                    text = { Text("Export as .${fmt.extension} (${fmt.label})", color = p.textPrimary) },
+                                    onClick = {
+                                        showExportMenu = false
+                                        onExportReport(fmt)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
-            )
+            }
         }
     ) { padding ->
         if (summary == null) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No batch report loaded.")
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(p.bgCanvas)
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("No batch report loaded.", color = p.textSecondary)
             }
             return@Scaffold
         }
@@ -112,78 +143,86 @@ fun ResultsScreen(
             if (scored.isEmpty()) 0 else scored.sumOf { it.riskScoreAfter } / scored.size
         }
 
+        val headlineText = when {
+            summary.cancelled -> "Batch Cancelled"
+            summary.failedCount > 0 || summary.partialCount > 0 -> "Verification Complete"
+            else -> "Zero-Trace Verified"
+        }
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .background(p.bgCanvas)
+                .padding(padding)
+                .navigationBarsPadding(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Hero Verification Summary Card
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF072E24), Color(0xFF081B22), Color(0xFF0B1419))
-                            )
-                        )
-                        .padding(20.dp)
+                VaultHeroCard(
+                    cornerRadius = 24.dp,
+                    contentPadding = PaddingValues(20.dp)
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(46.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(VaultColors.EmeraldGlow.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Outlined.VerifiedUser,
-                                    contentDescription = null,
-                                    tint = VaultColors.EmeraldGlow,
-                                    modifier = Modifier.size(26.dp)
-                                )
-                            }
+                            VaultAccentIconBox(
+                                icon = Icons.Outlined.VerifiedUser,
+                                accent = if (summary.failedCount > 0) p.amber else p.accent,
+                                size = 46.dp,
+                                iconSize = 24.dp,
+                                cornerRadius = 14.dp
+                            )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    if (summary.cancelled) "Batch Cancelled" else "Zero-Trace Verified",
+                                    headlineText,
                                     style = MaterialTheme.typography.titleLarge,
-                                    color = Color.White
+                                    color = p.textPrimary
                                 )
                                 Text(
-                                    "${summary.totalFieldsRemoved} trackers stripped • ${FormatUtils.formatDateTime(summary.finishedAtMs)}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFFA7BFC6)
+                                    "${summary.totalFieldsRemoved} trackers stripped · ${FormatUtils.formatDateTime(summary.finishedAtMs)}",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Normal,
+                                        letterSpacing = 0.sp,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = p.textSecondary
                                 )
                             }
                         }
 
                         if (avgRiskBefore > 0) {
                             Surface(
-                                color = VaultColors.EmeraldGlow.copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(0.5.dp, VaultColors.EmeraldGlow.copy(alpha = 0.35f))
+                                color = p.accentSoft,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, p.accentBorder)
                             ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                        .padding(horizontal = 14.dp, vertical = 10.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Average Privacy Risk", style = MaterialTheme.typography.labelMedium, color = Color.White)
+                                    Text(
+                                        "Average Privacy Risk",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = p.textPrimary
+                                    )
                                     Text(
                                         "$avgRiskBefore → $avgRiskAfter / 100",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = VaultColors.EmeraldGlow,
-                                        fontWeight = FontWeight.ExtraBold
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 12.sp,
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = p.accent,
+                                        fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
@@ -193,85 +232,95 @@ fun ResultsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            ResultStatBox("Clean", "${summary.successCount}", VaultColors.EmeraldGlow, Modifier.weight(1f))
-                            ResultStatBox("Partial", "${summary.partialCount}", VaultColors.SignalAmber, Modifier.weight(1f))
-                            ResultStatBox("Skipped", "${summary.skippedCount}", VaultColors.CyanAccent, Modifier.weight(1f))
-                            ResultStatBox("Failed", "${summary.failedCount}", VaultColors.CrimsonAlert, Modifier.weight(1f))
+                            ResultStatBox("Clean", "${summary.successCount}", p.accent, Modifier.weight(1f))
+                            ResultStatBox("Partial", "${summary.partialCount}", p.amber, Modifier.weight(1f))
+                            ResultStatBox("Skipped", "${summary.skippedCount}", p.sky, Modifier.weight(1f))
+                            ResultStatBox("Failed", "${summary.failedCount}", p.rose, Modifier.weight(1f))
                         }
 
-                        HorizontalDivider(color = Color.White.copy(alpha = 0.12f))
+                        HorizontalDivider(thickness = 1.dp, color = p.borderHairline)
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column {
-                                Text("Original", style = MaterialTheme.typography.labelSmall, color = Color(0xFFA7BFC6))
-                                Text(FormatUtils.formatFileSize(summary.originalTotalBytes), style = MaterialTheme.typography.titleSmall, color = Color.White)
+                                Text("Original", style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.SansSerif, letterSpacing = 0.sp), color = p.textSecondary)
+                                Text(
+                                    FormatUtils.formatFileSize(summary.originalTotalBytes),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum"),
+                                    color = p.textPrimary
+                                )
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Cleaned", style = MaterialTheme.typography.labelSmall, color = Color(0xFFA7BFC6))
-                                Text(FormatUtils.formatFileSize(summary.cleanedTotalBytes), style = MaterialTheme.typography.titleSmall, color = Color.White)
+                                Text("Cleaned", style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.SansSerif, letterSpacing = 0.sp), color = p.textSecondary)
+                                Text(
+                                    FormatUtils.formatFileSize(summary.cleanedTotalBytes),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum"),
+                                    color = p.textPrimary
+                                )
                             }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("Removed", style = MaterialTheme.typography.labelSmall, color = Color(0xFFA7BFC6))
+                                Text("Removed", style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.SansSerif, letterSpacing = 0.sp), color = p.textSecondary)
                                 val saved = (summary.originalTotalBytes - summary.cleanedTotalBytes).coerceAtLeast(0L)
-                                Text(FormatUtils.formatFileSize(saved), style = MaterialTheme.typography.titleSmall, color = VaultColors.EmeraldGlow)
+                                Text(
+                                    FormatUtils.formatFileSize(saved),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace, fontFeatureSettings = "tnum"),
+                                    color = p.accent
+                                )
                             }
                         }
                     }
                 }
             }
 
-            // Action grid
+            // Pill Action Grid
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
-                            onClick = onOpenFolder,
+                        ResultActionPill(
+                            label = "Open Folder",
+                            icon = Icons.Outlined.FolderOpen,
                             enabled = !summary.destinationTreeUri.isNullOrBlank(),
-                            shape = RoundedCornerShape(14.dp),
+                            onClick = onOpenFolder,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Open Folder")
-                        }
-                        OutlinedButton(
-                            onClick = onShareCleaned,
+                        )
+                        ResultActionPill(
+                            label = "Share Clean",
+                            icon = Icons.Outlined.Share,
                             enabled = summary.items.any { it.outputUri != null },
-                            shape = RoundedCornerShape(14.dp),
+                            onClick = onShareCleaned,
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Share Clean")
-                        }
+                        )
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
-                            onClick = onExportReport,
-                            shape = RoundedCornerShape(14.dp),
+                        ResultActionPill(
+                            label = "Export TXT/JSON",
+                            icon = Icons.Outlined.Description,
+                            enabled = true,
+                            onClick = { showExportMenu = true },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Outlined.Description, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Export Report")
-                        }
+                        )
                         Button(
                             onClick = onCleanAnother,
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.weight(1f)
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = p.accent,
+                                contentColor = p.accentInk
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
                         ) {
                             Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Clean More")
+                            Text("Clean More", style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp))
                         }
                     }
                 }
             }
 
-            // Filter chips
+            // Filter Pills
             item {
                 Row(
                     modifier = Modifier
@@ -279,25 +328,28 @@ fun ResultsScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
+                    ResultFilterPill(
+                        label = "All (${summary.items.size})",
                         selected = statusFilter == null,
-                        onClick = { statusFilter = null },
-                        label = { Text("All (${summary.items.size})") }
+                        onClick = { statusFilter = null }
                     )
                     ItemResultStatus.entries.forEach { st ->
                         val count = summary.items.count { it.status == st }
                         if (count > 0) {
-                            FilterChip(
+                            ResultFilterPill(
+                                label = "${st.name.lowercase().replaceFirstChar { it.uppercase() }} ($count)",
                                 selected = statusFilter == st,
-                                onClick = { statusFilter = if (statusFilter == st) null else st },
-                                label = { Text("${st.name.lowercase().replaceFirstChar { it.uppercase() }} ($count)") }
+                                onClick = { statusFilter = if (statusFilter == st) null else st }
                             )
                         }
                     }
                 }
             }
 
-            items(filteredItems, key = { it.sourceUri + it.fileName + it.processingTimeMs }) { item ->
+            itemsIndexed(
+                filteredItems,
+                key = { idx, item -> "${idx}_${item.sourceUri}_${item.fileName}" }
+            ) { _, item ->
                 ResultItemCard(item = item)
             }
 
@@ -307,31 +359,121 @@ fun ResultsScreen(
 }
 
 @Composable
+private fun ResultActionPill(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val p = VaultTheme.palette
+    Surface(
+        modifier = modifier
+            .height(44.dp)
+            .clip(CircleShape)
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = CircleShape,
+        color = p.bgSurface,
+        border = BorderStroke(1.dp, p.borderHairline)
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (enabled) p.textPrimary else p.textMuted,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                color = if (enabled) p.textPrimary else p.textMuted
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val p = VaultTheme.palette
+    Surface(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = if (selected) p.accent else p.bgSurface,
+        border = BorderStroke(1.dp, if (selected) p.accent else p.borderHairline)
+    ) {
+        Text(
+            label,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 11.5.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            ),
+            color = if (selected) p.accentInk else p.textSecondary
+        )
+    }
+}
+
+@Composable
 private fun ResultStatBox(label: String, value: String, accent: Color, modifier: Modifier = Modifier) {
+    val p = VaultTheme.palette
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = Color.White.copy(alpha = 0.06f),
-        border = BorderStroke(0.5.dp, accent.copy(alpha = 0.25f))
+        color = p.bgSurface.copy(alpha = 0.65f),
+        border = BorderStroke(1.dp, p.borderHairline)
     ) {
-        Column(modifier = Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.titleLarge, color = accent, fontWeight = FontWeight.ExtraBold)
-            Text(label, style = MaterialTheme.typography.labelSmall, color = Color(0xFFA7BFC6))
+        Column(
+            modifier = Modifier.padding(vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                value,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = accent,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.Normal,
+                    letterSpacing = 0.sp
+                ),
+                color = p.textSecondary
+            )
         }
     }
 }
 
 @Composable
 private fun ResultItemCard(item: CleaningItemResult) {
-    var expanded by remember { mutableStateOf(item.status == ItemResultStatus.FAILED || item.status == ItemResultStatus.PARTIAL) }
+    val p = VaultTheme.palette
+    var expanded by remember {
+        mutableStateOf(item.status == ItemResultStatus.FAILED || item.status == ItemResultStatus.PARTIAL)
+    }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
             .clickable { expanded = !expanded },
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        shape = RoundedCornerShape(18.dp),
+        color = p.bgSurface,
+        border = BorderStroke(1.dp, p.borderHairline)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -339,57 +481,98 @@ private fun ResultItemCard(item: CleaningItemResult) {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(item.fileName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        item.fileName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = p.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         buildString {
                             append(item.formatName)
-                            append(" • ")
+                            append(" · ")
                             append(FormatUtils.formatFileSize(item.originalSizeBytes))
                             if (item.cleanedSizeBytes > 0) append(" → ${FormatUtils.formatFileSize(item.cleanedSizeBytes)}")
-                            if (item.riskScoreBefore > 0) append(" • Risk ${item.riskScoreBefore}→${item.riskScoreAfter}")
+                            if (item.riskScoreBefore > 0) append(" · Risk ${item.riskScoreBefore}→${item.riskScoreAfter}")
                         },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Normal,
+                            letterSpacing = 0.sp,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = p.textSecondary
                     )
                 }
                 StatusBadge(status = item.status)
                 Icon(
                     if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = p.textMuted,
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
             AnimatedVisibility(visible = expanded) {
-                Column(modifier = Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                    Text(item.verificationMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                Column(
+                    modifier = Modifier.padding(top = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    HorizontalDivider(thickness = 1.dp, color = p.borderHairline)
+                    Text(item.verificationMessage, style = MaterialTheme.typography.bodySmall, color = p.textPrimary)
                     if (item.trailingBytesStripped > 0L) {
                         Text(
                             "Hidden trailer removed: ${FormatUtils.formatFileSize(item.trailingBytesStripped)}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
+                            color = p.accent
                         )
                     }
                     if (item.removedFields.isNotEmpty()) {
                         Text(
                             "Removed (${item.removedFields.size}): ${item.removedFields.joinToString(", ") { it.tag }}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = VaultColors.EmeraldGlow
+                            color = p.accent
                         )
                     }
                     if (item.remainingFields.isNotEmpty()) {
                         Text(
                             "Remaining (${item.remainingFields.size}): ${item.remainingFields.joinToString(", ") { "${it.source}:${it.tag}" }}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = VaultColors.SignalAmber
+                            color = p.amber
+                        )
+                    }
+                    if (!item.remainingReason.isNullOrBlank()) {
+                        Text(
+                            "Why kept: ${item.remainingReason}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = p.textSecondary
+                        )
+                    }
+                    if (!item.sha256Before.isNullOrBlank() || !item.sha256After.isNullOrBlank()) {
+                        Text(
+                            "SHA-256 before: ${item.sha256Before?.take(16) ?: "—"}…  after: ${item.sha256After?.take(16) ?: "—"}…",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 9.5.sp
+                            ),
+                            color = p.textMuted
                         )
                     }
                     if (!item.errorMessage.isNullOrBlank() && item.status != ItemResultStatus.SUCCESS) {
-                        Text(item.errorMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        Text(item.errorMessage, style = MaterialTheme.typography.bodySmall, color = p.rose)
                     }
                     if (!item.outputFileName.isNullOrBlank()) {
-                        Text("Output: ${item.outputFileName}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            "Output: ${item.outputFileName}",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 10.sp
+                            ),
+                            color = p.textSecondary
+                        )
                     }
                 }
             }

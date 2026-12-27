@@ -39,7 +39,13 @@ class BatchCleanWorker(
         }
 
         return try {
-            val summary = container.batchProcessor.runBatch(payload) { progress ->
+            val completedBefore = container.historyRepository.getCompletedUris(batchId)
+            val payloadFile = java.io.File(applicationContext.filesDir, "batch_jobs/$batchId.json")
+            val summary = container.batchProcessor.runBatch(
+                payload = payload,
+                payloadPath = payloadFile.absolutePath,
+                alreadyCompletedUris = completedBefore
+            ) { progress ->
                 if (isStopped) {
                     container.batchProcessor.requestCancel()
                 }
@@ -65,10 +71,8 @@ class BatchCleanWorker(
             )
         } catch (e: CancellationException) {
             container.batchProcessor.requestCancel()
-            container.batchJobStore.deleteJob(batchId)
             Result.failure(workDataOf(KEY_BATCH_ID to batchId, KEY_ERROR to "Cancelled"))
         } catch (e: Exception) {
-            container.batchJobStore.deleteJob(batchId)
             Result.failure(workDataOf(KEY_BATCH_ID to batchId, KEY_ERROR to (e.message ?: "Unexpected failure")))
         }
     }

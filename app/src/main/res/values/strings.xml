@@ -2,5 +2,12 @@
 <resources>
     <string name="app_name">MetaClean</string>
     <string name="notification_channel_cleaning">Batch Cleaning Progress</string>
-    <string name="notification_channel_cleaning_desc">Shows live progress while removing metadata from selected photos and videos.</string>
+    <string name="notification_channel_cleaning_desc">Shows live progress while removing metadata from selected photos, videos, audio, and PDFs.</string>
+    <string name="shortcut_clean_photos_short">Clean Photos</string>
+    <string name="shortcut_clean_photos_long">Pick and scrub photos offline</string>
+    <string name="shortcut_clean_videos_short">Clean Videos</string>
+    <string name="shortcut_clean_videos_long">Pick and scrub videos offline</string>
+    <string name="shortcut_bulk_vault_short">Bulk Vault</string>
+    <string name="shortcut_bulk_vault_long">Open Media Browser Vault</string>
+    <string name="qs_tile_label">MetaClean</string>
 </resources>

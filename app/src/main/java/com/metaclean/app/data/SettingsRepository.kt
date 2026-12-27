@@ -29,6 +29,10 @@ class SettingsRepository(private val context: Context) {
         val DEEP_SCRUB = booleanPreferencesKey("deep_scrub_default")
         val ANONYMIZE_FILENAMES = booleanPreferencesKey("anonymize_filenames_default")
         val STRIP_MOTION_TRAILERS = booleanPreferencesKey("strip_motion_trailers_default")
+        val REDACT_HISTORY = booleanPreferencesKey("redact_history_values")
+        val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock_history")
+        val INCLUDE_HASHES = booleanPreferencesKey("include_integrity_hashes")
+        val STRIP_VIDEO_COVER_ART = booleanPreferencesKey("strip_video_cover_art")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -47,7 +51,11 @@ class SettingsRepository(private val context: Context) {
             preserveColorProfileDefault = prefs[Keys.PRESERVE_COLOR] ?: true,
             deepScrubDefault = prefs[Keys.DEEP_SCRUB] ?: true,
             anonymizeFilenamesDefault = prefs[Keys.ANONYMIZE_FILENAMES] ?: false,
-            stripMotionTrailersDefault = prefs[Keys.STRIP_MOTION_TRAILERS] ?: true
+            stripMotionTrailersDefault = prefs[Keys.STRIP_MOTION_TRAILERS] ?: true,
+            redactHistoryValues = prefs[Keys.REDACT_HISTORY] ?: true,
+            biometricLockHistory = prefs[Keys.BIOMETRIC_LOCK] ?: false,
+            includeIntegrityHashesDefault = prefs[Keys.INCLUDE_HASHES] ?: false,
+            stripVideoCoverArtDefault = prefs[Keys.STRIP_VIDEO_COVER_ART] ?: true
         )
     }
 
@@ -97,5 +105,21 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setStripMotionTrailersDefault(value: Boolean) {
         context.dataStore.edit { it[Keys.STRIP_MOTION_TRAILERS] = value }
+    }
+
+    suspend fun setRedactHistoryValues(value: Boolean) {
+        context.dataStore.edit { it[Keys.REDACT_HISTORY] = value }
+    }
+
+    suspend fun setBiometricLockHistory(value: Boolean) {
+        context.dataStore.edit { it[Keys.BIOMETRIC_LOCK] = value }
+    }
+
+    suspend fun setIncludeIntegrityHashesDefault(value: Boolean) {
+        context.dataStore.edit { it[Keys.INCLUDE_HASHES] = value }
+    }
+
+    suspend fun setStripVideoCoverArtDefault(value: Boolean) {
+        context.dataStore.edit { it[Keys.STRIP_VIDEO_COVER_ART] = value }
     }
 }

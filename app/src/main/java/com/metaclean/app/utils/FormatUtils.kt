@@ -1,11 +1,19 @@
 package com.metaclean.app.utils
 
+import com.metaclean.app.domain.GpsPrecisionInfo
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileInputStream
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
 object FormatUtils {
+    private val secureRandom = SecureRandom()
+
     fun formatFileSize(bytes: Long): String {
         val absBytes = abs(bytes)
         val prefix = if (bytes < 0) "-" else ""
@@ -80,6 +88,22 @@ object FormatUtils {
         }
     }
 
+    /**
+     * Builds a cryptographically random hex filename (e.g. a9f31c8e42b0.jpg)
+     * so neither original name nor batch order/count can be inferred.
+     */
+    fun buildRandomHexFileName(originalName: String, byteCount: Int = 6): String {
+        val bytes = ByteArray(byteCount.coerceIn(4, 16))
+        secureRandom.nextBytes(bytes)
+        val hex = bytes.joinToString("") { "%02x".format(it) }
+        val ext = originalName.substringAfterLast('.', "").lowercase()
+        return if (ext.isNotEmpty() && ext != originalName.lowercase()) {
+            "$hex.$ext"
+        } else {
+            hex
+        }
+    }
+
     fun resolveDuplicateName(desiredName: String, existingNames: Set<String>): String {
         if (desiredName !in existingNames) return desiredName
         val dot = desiredName.lastIndexOf('.')
@@ -90,6 +114,43 @@ object FormatUtils {
             val candidate = "$base ($counter)$ext"
             if (candidate !in existingNames) return candidate
             counter++
+        }
+    }
+
+    /** Computes SHA-256 hex digest of a file offline using streaming 64 KB buffer. */
+    fun sha256(file: File): String? {
+        if (!file.exists() || !file.isFile) return null
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            BufferedInputStream(FileInputStream(file), 64 * 1024).use { input ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buf)
+                    if (read == -1) break
+                    digest.update(buf, 0, read)
+                }
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Estimates real-world location exposure radius purely offline from
+     * decimal coordinate precision (no network or geocoding required).
+     */
+    fun estimateGpsPrecision(coordValue: String): GpsPrecisionInfo? {
+        val matches = Regex("-?\\d+\\.(\\d+)").findAll(coordValue).toList()
+        if (matches.isEmpty()) return null
+        val decimals = matches.maxOf { it.groupValues[1].length }
+        return when {
+            decimals >= 6 -> GpsPrecisionInfo("±0.1 m", "Exact home / doorway precision", decimals)
+            decimals == 5 -> GpsPrecisionInfo("±1.1 m", "Exact building / street precision", decimals)
+            decimals == 4 -> GpsPrecisionInfo("±11 m", "House / block precision", decimals)
+            decimals == 3 -> GpsPrecisionInfo("±110 m", "Neighborhood precision", decimals)
+            decimals == 2 -> GpsPrecisionInfo("±1.1 km", "District / town precision", decimals)
+            else -> GpsPrecisionInfo("±11 km+", "City / region level", decimals)
         }
     }
 }

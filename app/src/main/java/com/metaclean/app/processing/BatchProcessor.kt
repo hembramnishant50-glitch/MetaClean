@@ -17,7 +17,8 @@ import java.util.Collections
 
 /**
  * Executes batch metadata cleaning safely with live progress, cancellation,
- * per-file fault isolation, and automatic Room persistence.
+ * per-file fault isolation, resumable checkpointing, and Room persistence
+ * with optional value redaction.
  */
 class BatchProcessor(
     private val engine: MetadataCleanerEngine,
@@ -39,6 +40,8 @@ class BatchProcessor(
 
     suspend fun runBatch(
         payload: BatchJobPayload,
+        payloadPath: String = "",
+        alreadyCompletedUris: Set<String> = emptySet(),
         onProgressUpdate: suspend (BatchProgress) -> Unit = {}
     ): CleaningBatchSummary {
         cancelRequested = false
@@ -46,6 +49,15 @@ class BatchProcessor(
         val items = payload.items
         val results = ArrayList<CleaningItemResult>(items.size)
         val reservedNames = Collections.synchronizedSet(HashSet<String>())
+        val completedUris = HashSet<String>(alreadyCompletedUris)
+
+        val existingDestNames = if (payload.options.mode == CleaningMode.SAFE_COPY &&
+            !payload.options.destinationTreeUri.isNullOrBlank()
+        ) {
+            engine.snapshotDestinationNames(payload.options.destinationTreeUri)
+        } else {
+            null
+        }
 
         var successCount = 0
         var partialCount = 0
@@ -59,7 +71,7 @@ class BatchProcessor(
         val initial = BatchProgress(
             batchId = payload.batchId,
             currentFileName = items.firstOrNull()?.name ?: "",
-            completedCount = 0,
+            completedCount = alreadyCompletedUris.size,
             totalCount = items.size,
             successCount = 0,
             partialCount = 0,
@@ -71,6 +83,11 @@ class BatchProcessor(
         onProgressUpdate(initial)
 
         for ((index, item) in items.withIndex()) {
+            // Skip items already completed before an OS process kill / resume
+            if (item.uriString in alreadyCompletedUris) {
+                continue
+            }
+
             try {
                 currentCoroutineContext().ensureActive()
             } catch (e: CancellationException) {
@@ -85,7 +102,7 @@ class BatchProcessor(
             val pre = BatchProgress(
                 batchId = payload.batchId,
                 currentFileName = item.name,
-                completedCount = index,
+                completedCount = completedUris.size,
                 totalCount = items.size,
                 successCount = successCount,
                 partialCount = partialCount,
@@ -102,9 +119,21 @@ class BatchProcessor(
                 options = payload.options,
                 reservedOutputNames = reservedNames,
                 batchIndex = index,
-                batchTotal = items.size
+                batchTotal = items.size,
+                existingDestNames = existingDestNames
             )
             results.add(result)
+            completedUris.add(item.uriString)
+
+            if (payloadPath.isNotEmpty()) {
+                historyRepository.saveJobProgress(
+                    batchId = payload.batchId,
+                    completedUris = completedUris,
+                    totalCount = items.size,
+                    payloadPath = payloadPath,
+                    status = "RUNNING"
+                )
+            }
 
             when (result.status) {
                 ItemResultStatus.SUCCESS -> {
@@ -125,13 +154,13 @@ class BatchProcessor(
             val post = BatchProgress(
                 batchId = payload.batchId,
                 currentFileName = item.name,
-                completedCount = index + 1,
+                completedCount = completedUris.size,
                 totalCount = items.size,
                 successCount = successCount,
                 partialCount = partialCount,
                 skippedCount = skippedCount,
                 failedCount = failedCount,
-                isRunning = index + 1 < items.size && !cancelRequested,
+                isRunning = completedUris.size < items.size && !cancelRequested,
                 isCancelled = cancelRequested,
                 recentResults = results.takeLast(8).reversed()
             )
@@ -145,8 +174,12 @@ class BatchProcessor(
             startedAtMs = startedAtMs,
             finishedAtMs = System.currentTimeMillis(),
             mode = payload.options.mode,
-            destinationTreeUri = if (isReplaceMode) null else payload.options.destinationTreeUri,
-            destinationLabel = if (isReplaceMode) "In-place (originals replaced)" else payload.options.destinationLabel,
+            destinationTreeUri = if (isReplaceMode || payload.options.verifyOnlyMode) null else payload.options.destinationTreeUri,
+            destinationLabel = when {
+                payload.options.verifyOnlyMode -> "Verify-Only (no files modified)"
+                isReplaceMode -> "In-place (originals replaced)"
+                else -> payload.options.destinationLabel
+            },
             totalCount = items.size,
             successCount = successCount,
             partialCount = partialCount,
@@ -159,12 +192,13 @@ class BatchProcessor(
             items = results
         )
 
-        historyRepository.saveBatch(summary)
+        historyRepository.saveBatch(summary, redactValues = payload.options.redactHistoryValues)
+        historyRepository.deleteJobState(payload.batchId)
 
         _progress.value = BatchProgress(
             batchId = payload.batchId,
             currentFileName = if (wasCancelled) "Cancelled" else "Complete",
-            completedCount = results.size,
+            completedCount = completedUris.size,
             totalCount = items.size,
             successCount = successCount,
             partialCount = partialCount,

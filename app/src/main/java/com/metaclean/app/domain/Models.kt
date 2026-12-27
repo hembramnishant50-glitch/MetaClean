@@ -28,6 +28,12 @@ data class MetadataField(
     val uniqueKey: String get() = "$source:$tag"
 }
 
+data class GpsPrecisionInfo(
+    val estimatedRadiusLabel: String,
+    val severityHint: String,
+    val decimalPlaces: Int
+)
+
 data class MetadataReport(
     val fileName: String,
     val fileSizeBytes: Long,
@@ -45,7 +51,10 @@ data class MetadataReport(
     val riskScore: Int = 0,
     val riskLevel: RiskLevel = RiskLevel.CLEAN,
     val threatTags: List<String> = emptyList(),
-    val hasHiddenTrailer: Boolean = false
+    val hasHiddenTrailer: Boolean = false,
+    val gpsPrecision: GpsPrecisionInfo? = null,
+    val hasTimezoneLeak: Boolean = false,
+    val sha256Hex: String? = null
 ) {
     val groupedFields: Map<MetadataCategory, List<MetadataField>>
         get() = MetadataCategory.entries
@@ -57,6 +66,12 @@ data class MetadataReport(
     val sensitiveFieldCount: Int get() = fields.count { it.isSensitive }
     val hasLocationData: Boolean get() = fields.any { it.category == MetadataCategory.LOCATION }
 }
+
+data class QuickRiskBadge(
+    val score: Int,
+    val level: RiskLevel,
+    val pills: List<String>
+)
 
 data class MediaItem(
     val uriString: String,
@@ -83,12 +98,38 @@ data class FolderSelection(
     val previewFileCount: Int = 0,
     val previewImageCount: Int = 0,
     val previewVideoCount: Int = 0,
+    val previewAudioCount: Int = 0,
+    val previewDocCount: Int = 0,
     val previewTotalBytes: Long = 0L
 )
 
 enum class CleaningMode {
     SAFE_COPY,
     REPLACE_ORIGINAL
+}
+
+enum class CleaningPreset(val label: String, val description: String) {
+    SOCIAL_SHARE("Social Share", "Strip GPS, serials, C2PA & trailers; keep orientation & ICC."),
+    MAX_ANONYMITY("Max Anonymity", "Strip everything incl. ICC, orientation, random hex names."),
+    PHOTOGRAPHER("Photographer", "Strip GPS & device serials; keep copyright, artist & ICC."),
+    CUSTOM("Custom", "Fine-tune individual metadata controls below.")
+}
+
+enum class AnonymizeStyle(val label: String) {
+    SEQUENTIAL("Sequential (clean_0001)"),
+    RANDOM_HEX("Random Hex (a9f31c8e)")
+}
+
+enum class SpoofMode(val label: String, val description: String) {
+    NONE("Off", "Remove metadata cleanly without adding placeholder tags."),
+    NEUTRAL_DUMMY("Neutral Dummy", "Insert safe generic camera & 2000-01-01 date."),
+    ROUNDED_MONTH("Rounded Month", "Replace exact photo date with YYYY:MM:01 00:00:00.")
+}
+
+enum class ExportFormat(val label: String, val extension: String, val mimeType: String) {
+    TXT("TXT", "txt", "text/plain"),
+    JSON("JSON", "json", "application/json"),
+    CSV("CSV", "csv", "text/csv")
 }
 
 enum class ItemResultStatus {
@@ -99,6 +140,7 @@ enum class ItemResultStatus {
 }
 
 data class CleaningOptions(
+    val preset: CleaningPreset = CleaningPreset.SOCIAL_SHARE,
     val mode: CleaningMode = CleaningMode.SAFE_COPY,
     val destinationTreeUri: String? = null,
     val destinationLabel: String = "Select destination folder",
@@ -110,14 +152,88 @@ data class CleaningOptions(
     val removeThumbnail: Boolean = true,
     val removeContainerTags: Boolean = true,
     val keepOrientation: Boolean = true,
+    val bakeJpegOrientation: Boolean = false,
     val preserveColorProfile: Boolean = true,
     val deepScrubMode: Boolean = true,
     val stripMotionPhotoTrailer: Boolean = true,
+    val splitMotionPhotoVideo: Boolean = false,
     val stripAiAndC2paMetadata: Boolean = true,
     val stripSocialTrackingTags: Boolean = true,
+    val stripVideoCoverArt: Boolean = true,
+    val keepArtistAndCopyright: Boolean = false,
     val anonymizeFilenames: Boolean = false,
-    val anonymizePrefix: String = "clean_"
-)
+    val anonymizeStyle: AnonymizeStyle = AnonymizeStyle.SEQUENTIAL,
+    val anonymizePrefix: String = "clean_",
+    val spoofMode: SpoofMode = SpoofMode.NONE,
+    val verifyOnlyMode: Boolean = false,
+    val includeIntegrityHashes: Boolean = false,
+    val redactHistoryValues: Boolean = true
+) {
+    fun applyPreset(target: CleaningPreset): CleaningOptions = when (target) {
+        CleaningPreset.SOCIAL_SHARE -> copy(
+            preset = target,
+            removeExif = true,
+            removeGps = true,
+            removeXmp = true,
+            removeIptc = true,
+            removeThumbnail = true,
+            removeContainerTags = true,
+            keepOrientation = true,
+            bakeJpegOrientation = false,
+            preserveColorProfile = true,
+            deepScrubMode = true,
+            stripMotionPhotoTrailer = true,
+            stripAiAndC2paMetadata = true,
+            stripSocialTrackingTags = true,
+            stripVideoCoverArt = true,
+            keepArtistAndCopyright = false,
+            anonymizeFilenames = false,
+            spoofMode = SpoofMode.NONE
+        )
+        CleaningPreset.MAX_ANONYMITY -> copy(
+            preset = target,
+            removeExif = true,
+            removeGps = true,
+            removeXmp = true,
+            removeIptc = true,
+            removeThumbnail = true,
+            removeContainerTags = true,
+            keepOrientation = false,
+            bakeJpegOrientation = true,
+            preserveColorProfile = false,
+            deepScrubMode = true,
+            stripMotionPhotoTrailer = true,
+            stripAiAndC2paMetadata = true,
+            stripSocialTrackingTags = true,
+            stripVideoCoverArt = true,
+            keepArtistAndCopyright = false,
+            anonymizeFilenames = true,
+            anonymizeStyle = AnonymizeStyle.RANDOM_HEX,
+            spoofMode = SpoofMode.NONE
+        )
+        CleaningPreset.PHOTOGRAPHER -> copy(
+            preset = target,
+            removeExif = true,
+            removeGps = true,
+            removeXmp = true,
+            removeIptc = false,
+            removeThumbnail = true,
+            removeContainerTags = true,
+            keepOrientation = true,
+            bakeJpegOrientation = false,
+            preserveColorProfile = true,
+            deepScrubMode = true,
+            stripMotionPhotoTrailer = true,
+            stripAiAndC2paMetadata = true,
+            stripSocialTrackingTags = true,
+            stripVideoCoverArt = true,
+            keepArtistAndCopyright = true,
+            anonymizeFilenames = false,
+            spoofMode = SpoofMode.NONE
+        )
+        CleaningPreset.CUSTOM -> copy(preset = CleaningPreset.CUSTOM)
+    }
+}
 
 data class CleaningItemResult(
     val sourceUri: String,
@@ -137,7 +253,11 @@ data class CleaningItemResult(
     val processingTimeMs: Long = 0L,
     val riskScoreBefore: Int = 0,
     val riskScoreAfter: Int = 0,
-    val trailingBytesStripped: Long = 0L
+    val trailingBytesStripped: Long = 0L,
+    val sha256Before: String? = null,
+    val sha256After: String? = null,
+    val remainingReason: String? = null,
+    val extractedVideoUri: String? = null
 )
 
 data class CleaningBatchSummary(
@@ -176,6 +296,20 @@ data class BatchProgress(
     val fraction: Float get() = if (totalCount <= 0) 0f else (completedCount.toFloat() / totalCount).coerceIn(0f, 1f)
 }
 
+data class ResumableBatchInfo(
+    val batchId: String,
+    val completedCount: Int,
+    val totalCount: Int,
+    val updatedAtMs: Long
+)
+
+data class BackupEntry(
+    val fileName: String,
+    val absolutePath: String,
+    val sizeBytes: Long,
+    val createdAtMs: Long
+)
+
 enum class ThemePreference {
     SYSTEM,
     LIGHT,
@@ -193,20 +327,27 @@ data class AppSettings(
     val preserveColorProfileDefault: Boolean = true,
     val deepScrubDefault: Boolean = true,
     val anonymizeFilenamesDefault: Boolean = false,
-    val stripMotionTrailersDefault: Boolean = true
+    val stripMotionTrailersDefault: Boolean = true,
+    val redactHistoryValues: Boolean = true,
+    val biometricLockHistory: Boolean = false,
+    val includeIntegrityHashesDefault: Boolean = false,
+    val stripVideoCoverArtDefault: Boolean = true
 )
 
 enum class SelectionFilter(val label: String) {
     ALL("All"),
     PHOTOS("Photos"),
-    VIDEOS("Videos")
+    VIDEOS("Videos"),
+    AUDIO("Audio"),
+    DOCS("PDF")
 }
 
 enum class SortOption(val label: String) {
     NAME("Name"),
     SIZE("Size"),
     DATE("Date"),
-    TYPE("Type")
+    TYPE("Type"),
+    RISK("Risk")
 }
 
 enum class SortDirection {

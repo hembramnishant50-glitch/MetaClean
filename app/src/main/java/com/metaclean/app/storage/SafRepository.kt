@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import com.metaclean.app.domain.FolderSelection
 import com.metaclean.app.domain.MediaItem
@@ -114,7 +115,7 @@ class SafRepository(private val context: Context) {
         folder: FolderSelection,
         includeUnsupported: Boolean = false
     ): FolderScanResult = withContext(Dispatchers.IO) {
-        val treeUri = Uri.parse(folder.treeUriString)
+        val treeUri = folder.treeUriString.toUri()
         val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
             ?: return@withContext FolderScanResult(emptyList(), emptyList())
 
@@ -204,7 +205,7 @@ class SafRepository(private val context: Context) {
 
     fun listChildNames(treeUriString: String): Set<String> {
         val names = HashSet<String>()
-        val treeUri = Uri.parse(treeUriString)
+        val treeUri = treeUriString.toUri()
         val rootDocId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull() ?: return names
         val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, rootDocId)
         try {
@@ -235,7 +236,7 @@ class SafRepository(private val context: Context) {
         sourceFile: File
     ): Uri? {
         return try {
-            val treeUri = Uri.parse(treeUriString)
+            val treeUri = treeUriString.toUri()
             val rootDocId = DocumentsContract.getTreeDocumentId(treeUri)
             val parentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootDocId)
             val createdUri = DocumentsContract.createDocument(
@@ -264,7 +265,7 @@ class SafRepository(private val context: Context) {
 
     fun buildOpenFolderIntent(treeUriString: String): Intent? {
         return try {
-            val treeUri = Uri.parse(treeUriString)
+            val treeUri = treeUriString.toUri()
             val rootDocId = DocumentsContract.getTreeDocumentId(treeUri)
             val docUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootDocId)
             Intent(Intent.ACTION_VIEW).apply {
@@ -293,7 +294,11 @@ class SafRepository(private val context: Context) {
         }
     }
 
-    fun exportTextReportToCacheAndShare(reportText: String, fileName: String): Intent? {
+    fun exportTextReportToCacheAndShare(
+        reportText: String,
+        fileName: String,
+        mimeType: String = "text/plain"
+    ): Intent? {
         return try {
             val dir = File(context.cacheDir, "reports").apply { mkdirs() }
             val reportFile = File(dir, fileName)
@@ -304,7 +309,7 @@ class SafRepository(private val context: Context) {
                 reportFile
             )
             Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
+                type = mimeType
                 putExtra(Intent.EXTRA_STREAM, contentUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
@@ -312,5 +317,15 @@ class SafRepository(private val context: Context) {
             SafeLog.e("Failed exporting report", e)
             null
         }
+    }
+
+    fun buildShareCacheFilesIntent(files: List<File>): Intent? {
+        if (files.isEmpty()) return null
+        val uris = files.mapNotNull { file ->
+            runCatching {
+                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            }.getOrNull()
+        }
+        return buildShareFilesIntent(uris)
     }
 }

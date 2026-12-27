@@ -1,7 +1,10 @@
 package com.metaclean.app.storage
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import androidx.core.content.FileProvider
+import com.metaclean.app.domain.BackupEntry
 import com.metaclean.app.utils.SafeLog
 import java.io.File
 import java.io.FileInputStream
@@ -14,7 +17,7 @@ import java.io.FileOutputStream
  */
 class BackupManager(private val context: Context) {
 
-    private val backupDir: File
+    val backupDir: File
         get() = File(context.filesDir, "backups").apply { mkdirs() }
 
     fun createBackup(sourceUri: Uri, fileName: String): File? {
@@ -58,9 +61,55 @@ class BackupManager(private val context: Context) {
         }
     }
 
+    fun listBackups(): List<BackupEntry> {
+        return backupDir.listFiles()
+            ?.filter { it.isFile }
+            ?.sortedByDescending { it.lastModified() }
+            ?.map { f ->
+                BackupEntry(
+                    fileName = f.name,
+                    absolutePath = f.absolutePath,
+                    sizeBytes = f.length(),
+                    createdAtMs = f.lastModified()
+                )
+            }
+            .orEmpty()
+    }
+
+    fun deleteBackup(path: String): Boolean {
+        val file = File(path)
+        return file.exists() && file.parentFile?.absolutePath == backupDir.absolutePath && file.delete()
+    }
+
+    fun clearAllBackups(): Long {
+        var freed = 0L
+        backupDir.listFiles()?.forEach { file ->
+            if (file.isFile) {
+                freed += file.length()
+                file.delete()
+            }
+        }
+        return freed
+    }
+
+    fun buildShareBackupIntent(entry: BackupEntry): Intent? {
+        return try {
+            val file = File(entry.absolutePath)
+            if (!file.exists()) return null
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            Intent(Intent.ACTION_SEND).apply {
+                type = "*/*"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        } catch (e: Exception) {
+            SafeLog.e("Failed sharing backup", e)
+            null
+        }
+    }
+
     fun cleanupStaleBackups() {
         backupDir.listFiles()?.forEach { file ->
-            // Leave files newer than 24h in case user needs recovery
             val ageMs = System.currentTimeMillis() - file.lastModified()
             if (ageMs > 24L * 60L * 60L * 1000L) {
                 file.delete()

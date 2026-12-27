@@ -22,9 +22,14 @@ class BatchJobStore(private val context: Context) {
         get() = File(context.filesDir, "batch_jobs").apply { mkdirs() }
 
     fun saveJob(payload: BatchJobPayload): File {
-        val file = File(jobsDir, "${payload.batchId}.json")
-        file.writeText(gson.toJson(payload), Charsets.UTF_8)
-        return file
+        val target = File(jobsDir, "${payload.batchId}.json")
+        val tmp = File(jobsDir, "${payload.batchId}.json.tmp")
+        tmp.writeText(gson.toJson(payload), Charsets.UTF_8)
+        if (!tmp.renameTo(target)) {
+            target.writeText(tmp.readText(Charsets.UTF_8), Charsets.UTF_8)
+            tmp.delete()
+        }
+        return target
     }
 
     fun loadJob(batchId: String): BatchJobPayload? {

@@ -60,17 +60,19 @@ object VideoMetadataCleaner {
         inputFile: File,
         outputFile: File,
         format: SupportedFormat,
-        hasSubtitles: Boolean = false
+        hasSubtitles: Boolean = false,
+        stripCoverArt: Boolean = true
     ): VideoCleanResult {
         val warnings = mutableListOf<String>()
 
-        // Primary pass: video + audio + subtitles + empty_hdlr_name
+        // Primary pass: video + audio + subtitles + empty_hdlr_name + optional cover-art exclusion
         val primaryArgs = buildRemuxArgs(
             inputFile = inputFile,
             outputFile = outputFile,
             format = format,
             includeSubtitles = true,
-            useEmptyHandlerName = true
+            useEmptyHandlerName = true,
+            stripCoverArt = stripCoverArt
         )
         val primarySession = try {
             FFmpegKit.executeWithArguments(primaryArgs)
@@ -85,14 +87,15 @@ object VideoMetadataCleaner {
             return VideoCleanResult(success = true, warnings = warnings)
         }
 
-        // Secondary fallback: retry without -empty_hdlr_name (for older FFmpeg muxers)
+        // Secondary fallback: retry without -empty_hdlr_name or negative attached_pic selector (for older muxers)
         outputFile.delete()
         val compatArgs = buildRemuxArgs(
             inputFile = inputFile,
             outputFile = outputFile,
             format = format,
             includeSubtitles = true,
-            useEmptyHandlerName = false
+            useEmptyHandlerName = false,
+            stripCoverArt = false
         )
         val compatSession = try {
             FFmpegKit.executeWithArguments(compatArgs)
@@ -144,16 +147,21 @@ object VideoMetadataCleaner {
         outputFile: File,
         format: SupportedFormat,
         includeSubtitles: Boolean,
-        useEmptyHandlerName: Boolean = true
+        useEmptyHandlerName: Boolean = true,
+        stripCoverArt: Boolean = true
     ): Array<String> {
         val args = mutableListOf(
             "-y",
             "-hide_banner",
             "-loglevel", "error",
             "-i", inputFile.absolutePath,
-            "-map", "0:v?",
-            "-map", "0:a?"
+            "-map", "0:v?"
         )
+        if (stripCoverArt) {
+            // Drop embedded attached_pic thumbnail/cover-art streams which can carry EXIF/GPS
+            args.addAll(listOf("-map", "-0:v:m:attached_pic?"))
+        }
+        args.addAll(listOf("-map", "0:a?"))
         if (includeSubtitles) {
             args.addAll(listOf("-map", "0:s?"))
         } else {
